@@ -67,7 +67,7 @@ pub fn mode(cfg: &IslandConfig, s: &IslandState) -> Mode {
     if s.request == Request::Peek {
         return Mode::Collapsed;
     }
-    if s.foreground == Foreground::Maximized && cfg.handle_over_maximized {
+    if s.foreground == Foreground::Maximized && cfg.shrink_over_maximized {
         return Mode::Handle;
     }
     Mode::Collapsed
@@ -125,11 +125,11 @@ mod tests {
         let mut cfg = IslandConfig::default();
         let mut s = state();
         s.foreground = Foreground::Maximized;
+        // Default: the island stays fully visible over maximized windows.
+        assert_eq!(mode(&cfg, &s), Mode::Collapsed);
+        cfg.shrink_over_maximized = true;
         assert_eq!(mode(&cfg, &s), Mode::Handle);
         s.request = Request::Peek;
-        assert_eq!(mode(&cfg, &s), Mode::Collapsed);
-        s.request = Request::Rest;
-        cfg.handle_over_maximized = false;
         assert_eq!(mode(&cfg, &s), Mode::Collapsed);
     }
 

@@ -80,7 +80,10 @@ pub struct IslandConfig {
     pub hover_expand_ms: u32,
     pub hover_collapse_ms: u32,
     /// Shrink to a thin handle while a maximized window is in the foreground on the same screen.
-    pub handle_over_maximized: bool,
+    /// Off by default: with most apps maximized, the island was otherwise only visible over the
+    /// desktop (user feedback 2026-12-10). Renamed from `handle_over_maximized`, whose saved
+    /// `true` was the old default, so existing files start with the new default.
+    pub shrink_over_maximized: bool,
     pub handle_hover_ms: u32,
     /// Hide while the foreground window is fullscreen (F20).
     pub hide_in_fullscreen: bool,
@@ -98,7 +101,7 @@ impl Default for IslandConfig {
             hover_expand: true,
             hover_expand_ms: 180,
             hover_collapse_ms: 450,
-            handle_over_maximized: true,
+            shrink_over_maximized: false,
             handle_hover_ms: 400,
             hide_in_fullscreen: true,
             when_idle: IdleBehavior::Hint,
@@ -277,6 +280,18 @@ mod tests {
         assert_eq!(cfg.island, IslandConfig::default());
         assert_eq!(cfg.hotkeys.toggle_play_pause.as_deref(), Some("Ctrl+Alt+Shift+Space"));
         assert_eq!(cfg.hotkeys.toggle_island, None, "PRD §5: unbound by default");
+    }
+
+    #[test]
+    fn the_old_saved_shrink_default_does_not_carry_over() {
+        // Files written by the first desktop build saved `handle_over_maximized: true` (the old
+        // default), which kept the island as a thin strip over every maximized app.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        fs::write(&path, br#"{"schema_version":1,"island":{"handle_over_maximized":true,"top_margin":10}}"#).unwrap();
+        let (cfg, _) = load(&path).unwrap();
+        assert!(!cfg.island.shrink_over_maximized);
+        assert_eq!(cfg.island.top_margin, 10, "other saved island settings are kept");
     }
 
     #[test]

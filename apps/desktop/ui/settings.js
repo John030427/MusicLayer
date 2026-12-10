@@ -134,7 +134,7 @@ function fill(s) {
   $("config-note").textContent = s.config_note ?? "";
   $("island-enabled").checked = c.island.enabled;
   $("hover-expand").checked = c.island.hover_expand;
-  $("handle-max").checked = c.island.handle_over_maximized;
+  $("handle-max").checked = c.island.shrink_over_maximized;
   $("hide-full").checked = c.island.hide_in_fullscreen;
   $("when-idle").value = c.island.when_idle;
   const mon = $("monitor");
@@ -156,7 +156,7 @@ function collect() {
   c.hotkeys = { ...keys };
   c.island.enabled = $("island-enabled").checked;
   c.island.hover_expand = $("hover-expand").checked;
-  c.island.handle_over_maximized = $("handle-max").checked;
+  c.island.shrink_over_maximized = $("handle-max").checked;
   c.island.hide_in_fullscreen = $("hide-full").checked;
   c.island.when_idle = $("when-idle").value;
   c.island.monitor = $("monitor").value || null;

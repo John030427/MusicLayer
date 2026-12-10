@@ -15,6 +15,7 @@
 | 命令失败无从排查（E04） | 诊断记录最近 20 条命令；网页拒绝原因带回扩展弹窗 | `apps/desktop/src/main.rs`、扩展 |
 | 桌面端 e2e 偶发失败 | 首次悬停未展开时移出再移入一次 | `extensions/test/e2e/desktop.test.cjs` |
 | 手册预期与 PRD 不一致（E07） | 改为“保持原选择、可手动切换” | PHASE0-RUNBOOK §8 |
+| 用户反馈：灵动岛只在桌面上看得到 | 前台有最大化窗口时不再默认收成细条（配置项改名为 `shrink_over_maximized`，默认关；旧文件里保存的 `handle_over_maximized: true` 不再生效） | PRD §4.1、`mi-core` config、设置页 |
 
 ## v0.3（2026-12-10）：自有扩展与桌面应用
 
