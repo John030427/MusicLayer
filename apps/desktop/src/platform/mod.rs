@@ -29,7 +29,15 @@ pub fn show_without_focus(window: &WebviewWindow) {
     let _ = window.show();
 }
 
+/// Hide with the same API that showed the window. On Windows the island is shown with a raw
+/// `ShowWindow`, so Tauri still believes it is hidden and its own `hide()` does nothing (real
+/// device U05 and U07: the island stayed on screen in fullscreen and after the tray click).
 pub fn hide(window: &WebviewWindow) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        windows::hide(hwnd);
+        return;
+    }
     let _ = window.hide();
 }
 
@@ -54,8 +62,22 @@ pub fn give_back_focus(window: &WebviewWindow) {
     let _ = window;
 }
 
+/// What the last foreground check saw, for the diagnostics (no window titles).
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct ForegroundSample {
+    pub result: Foreground,
+    /// Window class of the foreground window, e.g. `Chrome_WidgetWin_1`.
+    pub class: String,
+    pub window: Option<[i32; 4]>,
+    pub frame: Option<[i32; 4]>,
+    pub monitor: Option<[i32; 4]>,
+    pub zoomed: bool,
+    pub notification_state: i32,
+    pub note: &'static str,
+}
+
 /// The foreground window relative to the monitor the island is on (F20 and §4.1).
-pub fn foreground(monitor: Rect) -> Foreground {
+pub fn foreground(monitor: Rect) -> ForegroundSample {
     #[cfg(windows)]
     {
         windows::foreground(monitor)
@@ -63,6 +85,6 @@ pub fn foreground(monitor: Rect) -> Foreground {
     #[cfg(not(windows))]
     {
         let _ = monitor;
-        Foreground::Normal
+        ForegroundSample { note: "not windows", ..Default::default() }
     }
 }

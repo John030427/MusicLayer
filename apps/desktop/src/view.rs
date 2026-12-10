@@ -59,6 +59,15 @@ pub struct Candidate {
     pub playback: Playback,
 }
 
+/// A controllable Apple Music tab, for switching between tabs (PRD F02).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SourceItem {
+    pub key: String,
+    pub browser: Option<String>,
+    pub playback: Playback,
+    pub current: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CommandView {
     pub id: u64,
@@ -79,6 +88,8 @@ pub struct View {
     pub stale: bool,
     pub can: Can,
     pub candidates: Vec<Candidate>,
+    /// Every controllable Apple Music tab, so the user can switch even when one is selected.
+    pub sources: Vec<SourceItem>,
     pub last_command: Option<CommandView>,
 }
 
@@ -96,6 +107,7 @@ impl View {
             stale: false,
             can: Can::default(),
             candidates: Vec::new(),
+            sources: Vec::new(),
             last_command: None,
         }
     }
@@ -111,8 +123,15 @@ impl View {
                 _ => Status::NoSource,
             },
         };
-        let shown: Option<&SourceSnapshot> = s.current.as_ref().or(s.last_known.as_ref());
-        let stale = s.current.is_none() && s.last_known.is_some() || s.stale;
+        // The last known state is worth showing when the extension went away, not when the user
+        // closed or reloaded the tab while the extension stays connected (real device E10).
+        let keep_last = matches!(status, Status::Listening | Status::Stopped | Status::Error);
+        let last_known = s.last_known.as_ref().filter(|_| keep_last);
+        let shown: Option<&SourceSnapshot> = s.current.as_ref().or(last_known);
+        let stale = match (&s.current, last_known) {
+            (Some(_), _) => s.stale,
+            (None, shown) => shown.is_some(),
+        };
         let live = status == Status::Ready && !stale && s.connection.state == Connection::Connected;
         let can = match (live, &s.current) {
             (true, Some(c)) => {
@@ -134,6 +153,18 @@ impl View {
                 .collect(),
             _ => Vec::new(),
         };
+        let current_key = s.current.as_ref().map(|c| &c.info.key);
+        let sources = s
+            .sources
+            .iter()
+            .filter(|src| src.target && src.controllable)
+            .map(|src| SourceItem {
+                key: src.key.0.clone(),
+                browser: src.browser.clone(),
+                playback: src.playback,
+                current: Some(&src.key) == current_key,
+            })
+            .collect();
         View {
             status,
             connection: s.connection.state,
@@ -157,6 +188,7 @@ impl View {
             stale,
             can,
             candidates,
+            sources,
             last_command: s.last_command.as_ref().map(|r| CommandView {
                 id: r.request_id.0,
                 kind: r.kind,
@@ -227,16 +259,33 @@ mod tests {
     }
 
     #[test]
-    fn a_vanished_source_is_shown_stale_and_cannot_be_controlled() {
+    fn a_closed_tab_is_not_shown_while_the_extension_stays_connected() {
+        // Real device E10: closing the last Apple Music tab kept the old track on the island.
         let mut e = engine();
         e.apply(connection(Connection::Connected), 0);
         e.apply(tab("wnp:1:1", "Chrome", Playback::Playing), 0);
         e.apply(ProviderEvent::SourceRemoved(SourceKey("wnp:1:1".into())), 10);
         let v = View::from_snapshot(&e.snapshot(), 7391);
+        assert_eq!(v.status, Status::NoSource);
+        assert!(v.media.is_none());
+        assert!(!v.stale);
+        assert_eq!(v.can, Can::default());
+        assert!(v.source.is_none());
+        assert!(v.sources.is_empty());
+    }
+
+    #[test]
+    fn the_last_state_stays_visible_but_stale_when_the_extension_disconnects() {
+        let mut e = engine();
+        e.apply(connection(Connection::Connected), 0);
+        e.apply(tab("wnp:1:1", "Chrome", Playback::Playing), 0);
+        e.apply(ProviderEvent::SourceRemoved(SourceKey("wnp:1:1".into())), 10);
+        e.apply(connection(Connection::Connecting), 10);
+        let v = View::from_snapshot(&e.snapshot(), 7391);
+        assert_eq!(v.status, Status::Listening);
         assert!(v.stale);
         assert_eq!(v.media.as_ref().unwrap().title.as_deref(), Some("Song"));
         assert_eq!(v.can, Can::default());
-        assert!(v.source.is_none());
     }
 
     #[test]
@@ -248,6 +297,29 @@ mod tests {
         let v = View::from_snapshot(&e.snapshot(), 7391);
         assert_eq!(v.status, Status::Ready);
         assert_eq!(v.can, Can::default());
+    }
+
+    #[test]
+    fn a_second_tab_keeps_the_selection_but_can_be_switched_to() {
+        // Real device E07: PRD F02 keeps a settled selection when another tab appears, so the
+        // island must offer the switch itself.
+        let mut e = engine();
+        e.apply(connection(Connection::Connected), 0);
+        e.apply(tab("wnp:1:1", "Chrome", Playback::Playing), 0);
+        e.tick(5_000);
+        e.apply(tab("wnp:1:2", "Chrome", Playback::Paused), 6_000);
+        e.tick(10_000);
+        let v = View::from_snapshot(&e.snapshot(), 7391);
+        assert_eq!(v.status, Status::Ready);
+        assert_eq!(v.source.as_ref().unwrap().key, "wnp:1:1");
+        let current: Vec<_> = v.sources.iter().map(|s| (s.key.as_str(), s.current)).collect();
+        assert_eq!(current.len(), 2);
+        assert!(current.contains(&("wnp:1:1", true)) && current.contains(&("wnp:1:2", false)));
+
+        e.select(&SourceKey("wnp:1:2".into()), 11_000).unwrap();
+        let v = View::from_snapshot(&e.snapshot(), 7391);
+        assert_eq!(v.source.as_ref().unwrap().key, "wnp:1:2");
+        assert!(v.sources.iter().any(|s| s.key == "wnp:1:2" && s.current));
     }
 
     #[test]

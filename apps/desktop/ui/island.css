@@ -97,6 +97,8 @@ body.has-progress .progress { visibility: visible; }
 .btn:disabled { opacity: 0.35; cursor: default; }
 .btn:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn.busy { opacity: 0.6; }
+.btn-switch { width: auto; padding: 0 8px; border-radius: 17px; gap: 3px; grid-auto-flow: column; color: var(--muted); font-size: 11px; }
+.btn-switch svg { width: 16px; height: 16px; }
 .i-pause { display: none; }
 body.playing .i-play { display: none; }
 body.playing .i-pause { display: block; }

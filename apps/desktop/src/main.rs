@@ -55,6 +55,10 @@ pub struct AppState {
     monitor: Mutex<Option<Rect>>,
     hotkeys: Mutex<Hotkeys>,
     tray_island_item: Mutex<Option<CheckMenuItem<Wry>>>,
+    /// Last foreground check (Windows), for the diagnostics.
+    foreground: Mutex<platform::ForegroundSample>,
+    /// Finished commands, newest last, for the diagnostics (no track metadata).
+    commands: Mutex<std::collections::VecDeque<serde_json::Value>>,
 }
 
 impl AppState {
@@ -126,11 +130,20 @@ fn spawn_view_pump(app: AppHandle, core: Core, port: u16) {
     tauri::async_runtime::spawn(async move {
         let mut rx = core.engine.snapshots();
         let mut last_status = None;
+        let mut last_command = None;
         loop {
-            let view = View::from_snapshot(&rx.borrow_and_update(), port);
+            let snapshot = rx.borrow_and_update().clone();
+            let view = View::from_snapshot(&snapshot, port);
             if last_status != Some((view.status, view.connection)) {
                 log(format!("status {:?}, connection {:?}, clients {}", view.status, view.connection, view.clients));
                 last_status = Some((view.status, view.connection));
+            }
+            if let Some(record) = snapshot.last_command.as_ref().filter(|r| r.status.is_final()) {
+                let key = (record.request_id, record.status);
+                if last_command.as_ref() != Some(&key) {
+                    last_command = Some(key);
+                    record_command(&app, record);
+                }
             }
             publish_view(&app, view);
             if rx.changed().await.is_err() {
@@ -138,6 +151,25 @@ fn spawn_view_pump(app: AppHandle, core: Core, port: u16) {
             }
         }
     });
+}
+
+fn record_command(app: &AppHandle, r: &mi_core::command::CommandRecord) {
+    let since = |t: Option<u64>| t.map(|t| t.saturating_sub(r.requested_at));
+    let entry = serde_json::json!({
+        "id": r.request_id.0,
+        "kind": r.kind,
+        "status": r.status,
+        "accepted_ms": since(r.accepted_at),
+        "finished_ms": since(r.finished_at),
+        "late_confirmed_ms": since(r.late_confirmed_at),
+    });
+    log(format!("command {entry}"));
+    let state = app.state::<AppState>();
+    let mut commands = lock(&state.commands);
+    commands.push_back(entry);
+    while commands.len() > 20 {
+        commands.pop_front();
+    }
 }
 
 /// A manual source choice becomes the rule for next time (PRD F02).
@@ -264,7 +296,9 @@ fn spawn_foreground_watch(app: AppHandle) {
         std::thread::sleep(Duration::from_millis(400));
         let state = app.state::<AppState>();
         let Some(monitor) = *lock(&state.monitor) else { continue };
-        let fg = platform::foreground(monitor);
+        let sample = platform::foreground(monitor);
+        let fg = sample.result;
+        *lock(&state.foreground) = sample;
         let changed = {
             let mut s = lock(&state.island);
             let changed = s.foreground != fg;
@@ -523,8 +557,20 @@ fn diagnostics(app: AppHandle) -> serde_json::Value {
         "stale": view.stale,
         "can": view.can,
         "candidates": view.candidates.len(),
+        "sources": view.sources.len(),
         "last_command": view.last_command,
-        "island": { "mode": *lock(&state.mode), "foreground": island.foreground, "pinned": island.pinned, "user_hidden": island.user_hidden },
+        "recent_commands": lock(&state.commands).iter().cloned().collect::<Vec<_>>(),
+        "island": {
+            "mode": *lock(&state.mode),
+            "request": island.request,
+            "foreground": island.foreground,
+            "pinned": island.pinned,
+            "user_hidden": island.user_hidden,
+            "idle_hidden": island.idle_hidden,
+            "visible": app.get_webview_window(ISLAND).and_then(|w| w.is_visible().ok()),
+            "monitor": *lock(&state.monitor),
+            "foreground_sample": lock(&state.foreground).clone(),
+        },
         "hotkeys": lock(&state.hotkeys).status,
         "adapter": core.map(|c| c.wnp.diagnostics()),
     })
@@ -618,6 +664,8 @@ fn main() {
         monitor: Mutex::new(None),
         hotkeys: Mutex::new(Hotkeys::default()),
         tray_island_item: Mutex::new(None),
+        foreground: Mutex::new(platform::ForegroundSample::default()),
+        commands: Mutex::new(std::collections::VecDeque::new()),
     };
 
     let app = tauri::Builder::default()

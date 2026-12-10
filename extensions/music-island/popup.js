@@ -17,7 +17,17 @@ async function refresh() {
   const state = document.getElementById("state");
   state.dataset.state = s?.state ?? "disconnected";
   state.textContent = `${LABELS[s?.state] ?? LABELS.disconnected}（127.0.0.1:${s?.port ?? "?"}）`;
-  document.getElementById("tabs").textContent = `正在上报的 Apple Music 标签页：${s?.tabs ?? 0}`;
+  const idle = (s?.pages ?? 0) - (s?.tabs ?? 0);
+  document.getElementById("tabs").textContent =
+    `正在上报的 Apple Music 标签页：${s?.tabs ?? 0}` + (idle > 0 ? `（另有 ${idle} 个未在播放）` : "");
+  const cover = s?.cover;
+  document.getElementById("cover").textContent = cover?.error
+    ? `封面：${cover.error}`
+    : cover?.sent ? `封面：已发送 ${cover.sent} 张` : "";
+  const f = s?.lastFailure;
+  document.getElementById("failure").textContent = f
+    ? `上次失败：${f.event}（${f.error}，${new Date(f.at).toLocaleTimeString()}）`
+    : "";
   document.getElementById("error").textContent = s?.error ?? "";
 }
 

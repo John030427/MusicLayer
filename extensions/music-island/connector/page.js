@@ -25,6 +25,33 @@
     }
   };
   const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const SIZE = "512";
+  const fill = (url) => url.replace("{w}", SIZE).replace("{h}", SIZE).replace("{c}", "bb").replace("{f}", "jpg");
+
+  // Several sources, because the real page left the island without covers when only
+  // MusicKit.formatArtworkURL was used (real device E02). The service worker still accepts only
+  // https URLs on Apple's mzstatic.com image servers.
+  function coverUrl(item, attrs) {
+    const art = attrs.artwork;
+    if (art) {
+      try {
+        const url = window.MusicKit?.formatArtworkURL?.(art, 512, 512);
+        if (typeof url === "string" && url) return fill(url);
+      } catch {
+        // fall through
+      }
+      if (typeof art.url === "string" && art.url) return fill(art.url);
+    }
+    if (typeof item.artworkURL === "string" && item.artworkURL) return fill(item.artworkURL);
+    // The page's own Media Session metadata (what Windows shows in its media flyout).
+    const list = navigator.mediaSession?.metadata?.artwork;
+    if (list?.length) {
+      const side = (a) => Math.max(0, ...String(a.sizes ?? "").split(/\s+/).map((s) => parseInt(s, 10) || 0));
+      const best = [...list].sort((a, b) => Math.abs(side(a) - 512) - Math.abs(side(b) - 512))[0];
+      if (typeof best?.src === "string") return best.src;
+    }
+    return "";
+  }
 
   function read() {
     const mk = kit();
@@ -34,7 +61,7 @@
     const attrs = item.attributes ?? {};
     let cover = "";
     try {
-      if (attrs.artwork) cover = window.MusicKit.formatArtworkURL?.(attrs.artwork, 512, 512) ?? "";
+      cover = coverUrl(item, attrs);
     } catch {
       cover = "";
     }
@@ -68,16 +95,17 @@
     window.postMessage({ source: FROM_PAGE, type: "state", state }, location.origin);
   }
 
+  /** Resolves to "" when the page accepted the call, otherwise to a short reason. */
   async function execute(event, data) {
     const mk = kit();
-    if (!mk) return false;
+    if (!mk) return "no MusicKit";
     let call;
     switch (event) {
       case 0: // SET_STATE
         if (data === PLAYING) call = mk.play();
         else if (data === PAUSED) call = mk.pause();
         else if (data === STOPPED) call = typeof mk.stop === "function" ? mk.stop() : mk.pause();
-        else return false;
+        else return "bad state";
         break;
       case 1:
         call = mk.skipToPreviousItem();
@@ -86,20 +114,23 @@
         call = mk.skipToNextItem();
         break;
       case 3:
-        if (!(data >= 0)) return false;
+        if (!(data >= 0)) return "bad position";
         call = mk.seekToTime(data);
         break;
       case 4:
         mk.volume = Math.min(Math.max(data / 100, 0), 1);
-        return true;
+        return "";
       default:
-        return false;
+        return "unknown event";
     }
     // A rejection is a failure. A call still pending after the grace period counts as accepted:
     // the desktop side confirms commands by the state change, never by this result.
     return Promise.race([
-      Promise.resolve(call).then(() => true),
-      new Promise((resolve) => setTimeout(() => resolve(true), CALL_GRACE_MS)),
+      Promise.resolve(call).then(
+        () => "",
+        (e) => String(e?.name || e?.message || "rejected").slice(0, 60),
+      ),
+      new Promise((resolve) => setTimeout(() => resolve(""), CALL_GRACE_MS)),
     ]);
   }
 
@@ -112,13 +143,13 @@
       return;
     }
     if (d.type !== "command" || !Number.isInteger(d.id)) return;
-    let ok = false;
+    let error;
     try {
-      ok = await execute(d.event, d.data);
-    } catch {
-      ok = false;
+      error = await execute(d.event, d.data);
+    } catch (e) {
+      error = String(e?.name || "exception").slice(0, 60);
     }
-    window.postMessage({ source: FROM_PAGE, type: "result", id: d.id, ok }, location.origin);
+    window.postMessage({ source: FROM_PAGE, type: "result", id: d.id, ok: !error, error }, location.origin);
     report(false);
   });
 

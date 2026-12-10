@@ -1,5 +1,21 @@
 # 文档变更记录
 
+## 真机问题修复（2026-12-10，待复测）
+
+来源：Windows 11 真机结果（POC-RESULTS §9，`phase0-desktop` 分支）。原因与修复逐项见 POC-RESULTS §9.3。
+
+| 问题 | 修复 | 位置 |
+|---|---|---|
+| 全屏不隐藏、托盘左键不隐藏（U05、U07） | Windows 上隐藏改用 `ShowWindow(SW_HIDE)`，与显示方式一致 | `apps/desktop/src/platform` |
+| 全屏判定只看窗口矩形 | 加 DWM 可见边框、1px 误差、`QUNS_BUSY`；诊断记录判定依据 | 同上 |
+| 无封面（E02） | 封面地址多来源回退；失败后重试；弹窗显示封面状态 | `extensions/music-island/connector` |
+| 关闭标签页后仍显示旧歌（E10） | 扩展仍连接时不显示最后状态 | `apps/desktop/src/view.rs` |
+| 多个标签页无法手动切换（E07） | 灵动岛 ⇄ 按钮；设置页始终列出全部标签页 | `apps/desktop/ui` |
+| 刷新后提示不准确（E09） | 提示改为“没有正在播放的 Apple Music” | 同上 |
+| 命令失败无从排查（E04） | 诊断记录最近 20 条命令；网页拒绝原因带回扩展弹窗 | `apps/desktop/src/main.rs`、扩展 |
+| 桌面端 e2e 偶发失败 | 首次悬停未展开时移出再移入一次 | `extensions/test/e2e/desktop.test.cjs` |
+| 手册预期与 PRD 不一致（E07） | 改为“保持原选择、可手动切换” | PHASE0-RUNBOOK §8 |
+
 ## v0.3（2026-12-10）：自有扩展与桌面应用
 
 来源：Windows 11 Chrome 真机结果（WNP 3.1.0 控制 0/20、YouTube 封面断线循环、MV3 后台不自动重连）与用户决定“自己做插件，并实现灵动岛等原产品”。

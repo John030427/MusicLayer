@@ -20,7 +20,7 @@ const STATUS_TEXT = {
   error: ["端口无法监听", "bad"],
   stopped: ["已停止", "bad"],
   listening: ["正在监听，等待浏览器扩展连接", "warn"],
-  no_source: ["扩展已连接，没有 Apple Music 标签页", "warn"],
+  no_source: ["扩展已连接，没有正在播放的 Apple Music 标签页", "warn"],
   choose_source: ["有多个 Apple Music 标签页，请选择", "warn"],
   ready: ["已连接 Apple Music", "ok"],
 };
@@ -50,11 +50,16 @@ function renderView(v) {
     ? `Apple Music · ${v.source.browser ?? "浏览器（未识别）"}（由 User-Agent 推断）`
     : v.stale ? "已断开（显示最后状态）" : "无";
   $("retry").hidden = v.status !== "error";
-  $("choose").hidden = v.candidates.length === 0;
+  // Ambiguous: the candidates. Otherwise every Apple Music tab, so the user can switch (PRD F02).
+  const list = v.candidates.length ? v.candidates.map((c) => ({ ...c, current: false })) : v.sources ?? [];
+  $("choose").hidden = list.length < 2 && v.candidates.length === 0;
+  $("choose-title").textContent = v.candidates.length ? "选择要控制的标签页：" : "Apple Music 标签页（点击切换）：";
   $("choose-list").replaceChildren(
-    ...v.candidates.map((c, i) => {
+    ...list.map((c, i) => {
       const b = document.createElement("button");
-      b.textContent = `${c.browser ?? "浏览器"} ${i + 1}${c.playback === "playing" ? " · 播放中" : ""}`;
+      const state = c.playback === "playing" ? " · 播放中" : c.playback === "paused" ? " · 已暂停" : "";
+      b.textContent = `${c.browser ?? "浏览器"} ${i + 1}${state}${c.current ? "（当前）" : ""}`;
+      b.disabled = c.current;
       b.addEventListener("click", () => invoke("select_source", { key: c.key }).catch((e) => alert(String(e))));
       return b;
     }),

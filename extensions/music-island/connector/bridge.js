@@ -39,7 +39,9 @@
     if (!d || d.source !== FROM_PAGE) return;
     let msg;
     if (d.type === "state") msg = { type: "state", state: d.state ?? null };
-    else if (d.type === "result" && Number.isInteger(d.id)) msg = { type: "result", id: d.id, ok: d.ok === true };
+    else if (d.type === "result" && Number.isInteger(d.id)) {
+      msg = { type: "result", id: d.id, ok: d.ok === true, error: typeof d.error === "string" ? d.error.slice(0, 60) : "" };
+    }
     else return;
     try {
       port?.postMessage(msg);

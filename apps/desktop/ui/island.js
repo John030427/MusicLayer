@@ -28,7 +28,9 @@ const NOTICES = {
   error: ["无法连接浏览器", "本机端口 {port} 无法监听，可能被其他程序占用。可在设置中换一个端口，并在浏览器扩展中同步修改。"],
   stopped: ["连接已停止", "本机连接端口已关闭。"],
   listening: ["等待浏览器扩展", "在 Chrome 或 Edge 中安装 MusicIsland 扩展，并打开 Apple Music 网页。端口 {port}。"],
-  no_source: ["没有 Apple Music 标签页", "扩展已连接。打开 music.apple.com 并播放一首歌。"],
+  // Also shown for an open tab with nothing loaded (e.g. right after a reload): MusicKit has no
+  // current item to report then (real device E09).
+  no_source: ["没有正在播放的 Apple Music", "扩展已连接。在 music.apple.com 上播放一首歌；刷新网页后需要在网页上重新播放。"],
   choose_source: ["选择要控制的标签页", "检测到多个 Apple Music 标签页，选择一个："],
 };
 
@@ -163,6 +165,11 @@ function render() {
     status = m.playback === "playing" ? "正在播放" : m.playback === "paused" ? "已暂停" : "";
     if (v.source?.browser) status += `${status ? " · " : ""}${v.source.browser}`;
   }
+  // Several Apple Music tabs: the settled selection stays (PRD F02), but the user can switch.
+  const sources = v.sources ?? [];
+  const at = sources.findIndex((s) => s.current);
+  $("switch").hidden = sources.length < 2 || !m || v.stale;
+  $("switch-n").textContent = sources.length > 1 ? `${at + 1}/${sources.length}` : "";
   $("status").textContent = status;
   $("status").classList.toggle("warn", warn);
   renderProgress();
@@ -229,6 +236,13 @@ island.addEventListener("mouseenter", () => {
   clearTimeout(leaveTimer);
   scheduleHover();
 });
+// Fallback for a missed mouseenter, e.g. when the window grew or appeared under the pointer.
+island.addEventListener("mousemove", () => {
+  if (hovering) return;
+  hovering = true;
+  clearTimeout(leaveTimer);
+  scheduleHover();
+});
 island.addEventListener("mouseleave", () => {
   hovering = false;
   clearTimeout(hoverTimer);
@@ -278,6 +292,16 @@ $("bar").addEventListener("click", (e) => {
   const r = $("bar").getBoundingClientRect();
   const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   send("seek", { positionS: Math.round(frac * d) });
+});
+
+$("switch").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const sources = view?.sources ?? [];
+  if (sources.length < 2) return;
+  const next = sources[(sources.findIndex((s) => s.current) + 1) % sources.length];
+  invoke("select_source", { key: next.key })
+    .then(() => showTransient(`已切换到${next.browser ?? "另一个"}标签页`))
+    .catch((err) => showTransient(String(err)));
 });
 
 $("open-settings").addEventListener("click", (e) => {

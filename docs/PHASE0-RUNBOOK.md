@@ -105,7 +105,7 @@ $mgr.GetSessions() | ForEach-Object { $_.SourceAppUserModelId }
 1. 下载两个构建产物（GitHub 仓库 → Actions → 该分支最近一次成功的 `ci` 运行）：
    - `music-island-windows-x64`：内含 `music-island.exe`（静态链接，未签名，首次运行可能出现 SmartScreen 提示）。Windows 任务日志的 `sha256` 步骤有校验值，用 `Get-FileHash music-island.exe` 核对。
    - `music-island-extension`：浏览器扩展文件夹（也可以直接用仓库里的 `extensions/music-island`）。
-2. **先停用 WebNowPlaying 扩展**，或删掉它的 7391 自定义 adapter，否则两个扩展会同时上报同一个标签页。
+2. **先停用 WebNowPlaying 扩展**（包括日常使用的浏览器配置里的那个），或删掉它的 7391 自定义 adapter，否则它也会连上桌面端，干扰连接状态与来源判断。
 3. 在 Chrome（`chrome://extensions`）和 Edge（`edge://extensions`）里打开开发者模式 →「加载已解压的扩展程序」→ 选含 `manifest.json` 的文件夹。记录扩展 ID，应为 `kcoejfcmhdjaogmgecodpfdcmojmmplp`。
 4. 运行 `music-island.exe`。它没有主窗口：屏幕顶部正中出现灵动岛，任务栏通知区出现托盘图标。
 5. 打开 <https://music.apple.com>，自己登录（或用公开试听），播放一张有多首歌的专辑。
@@ -117,15 +117,15 @@ $mgr.GetSessions() | ForEach-Object { $_.SourceAppUserModelId }
 | 编号 | 步骤 | 通过标准 |
 |---|---|---|
 | E01 | 点浏览器工具栏的 MusicIsland 扩展图标 | 显示“已连接桌面端（127.0.0.1:7391）”，上报标签页 1 |
-| E02 | 看灵动岛（鼠标不要放上去） | 封面、歌名、艺人与网页一致；进度条走动 |
+| E02 | 看灵动岛（鼠标不要放上去）；再点扩展图标 | 封面、歌名、艺人与网页一致；进度条走动；弹窗显示“封面：已发送 N 张”。没有封面时，记下弹窗里的封面失败原因 |
 | E03 | 鼠标移到灵动岛上 | 约 0.2 秒后展开；移开约 0.5 秒后收回 |
 | E04 | 展开后点 ⏯ / ⏭ / ⏮，点进度条中间 | 网页随之暂停/播放/切歌/跳转，岛上状态随之更新；不出现“结果未知”或“网页未执行该操作” |
 | E05 | 先点进记事本打字，再按 `Ctrl+Alt+Shift+Space`、`Ctrl+Alt+Shift+PageDown`、`Ctrl+Alt+Shift+PageUp` | 网页暂停/下一首/上一首；记事本里**没有**多出字符，焦点仍在记事本 |
 | E06 | 浏览器最小化后重复 E05 | 同上（R18） |
-| E07 | 再开一个 Apple Music 标签页，两个都暂停 | 岛上提示选择来源；在岛上或设置页选一个后，命令只作用于它（T03） |
+| E07 | 再开一个 Apple Music 标签页并播放另一首歌，然后暂停 | 岛上保持原来的标签页（PRD F02：已稳定的选择不切换）；展开后出现 ⇄“1/2”按钮，点击后切到另一个标签页，之后的命令只作用于它；设置页也能切换（T03） |
 | E08 | 打开 YouTube 播放视频，同时操作 Apple Music | YouTube 不受影响；扩展弹窗的标签页数不包含 YouTube；连接不断开（R11） |
-| E09 | 刷新 Apple Music 网页 | 几秒内恢复显示和控制（R13） |
-| E10 | 关闭 Apple Music 标签页 | 岛上显示“没有 Apple Music 标签页”；按快捷键提示“没有可控制的 Apple Music” |
+| E09 | 刷新 Apple Music 网页，再在网页上点播放 | 刷新后若网页没有恢复曲目（公开试听如此），岛上显示“没有正在播放的 Apple Music”，弹窗显示“另有 1 个未在播放”；在网页上开始播放后几秒内恢复显示和控制（R13） |
+| E10 | 关闭 Apple Music 标签页 | 岛上不再显示旧歌，显示“没有正在播放的 Apple Music”；按快捷键提示“没有可控制的 Apple Music” |
 | E11 | 不碰浏览器放置 10 分钟以上（音乐暂停），再按快捷键 | 仍能控制；扩展弹窗仍为“已连接”（R16，MV3 后台保活） |
 | E12 | 完全退出浏览器再打开 Apple Music，不手动重载扩展 | 1 分钟内自动重连（R14） |
 | E13 | 退出 music-island 再启动 | 扩展在 15 秒内自动重连 |
@@ -149,4 +149,6 @@ $mgr.GetSessions() | ForEach-Object { $_.SourceAppUserModelId }
 | U10 | 设置 → 开机时启动：打开，重启电脑 | 登录后自动运行；关闭后不再自动运行 |
 
 记录方式同第 7 节。每项写 PASS / FAIL / NOT RUN 和现象；失败过就是 FAIL，重试次数也写上。
+
+U05、U06、E04 失败时，在出问题的那一刻（不要先退出全屏或最大化）用托盘 → 设置 →「复制诊断信息」，把 JSON 贴进记录：`island.foreground_sample` 说明程序把前台窗口判成了什么、依据是什么；`recent_commands` 是最近的命令结果。诊断不含曲目信息和窗口标题。
 

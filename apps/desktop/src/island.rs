@@ -19,7 +19,7 @@ pub enum Mode {
 }
 
 /// What the front end asks for, from hover and clicks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Request {
     /// Not hovered: collapsed, or the handle over a maximized window.
@@ -74,7 +74,7 @@ pub fn mode(cfg: &IslandConfig, s: &IslandState) -> Mode {
 }
 
 /// Physical pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Rect {
     pub x: i32,
     pub y: i32,

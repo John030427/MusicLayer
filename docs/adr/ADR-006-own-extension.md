@@ -47,7 +47,7 @@ Phase 0 真机（Windows 11 + Chrome，WebNowPlaying 3.1.0）结果：
 ## 后果
 
 - 用户需要以“开发者模式 → 加载已解压的扩展程序”安装，直到上架商店。
-- Apple 改动 MusicKit 网页接口时连接器会失效，需要自己维护。页面脚本只用了 `getInstance`、`nowPlayingItem`、`isPlaying`/`playbackState`、`currentPlaybackTime/Duration`、`volume`、`capabilities`、`formatArtworkURL` 和五个控制方法。
+- Apple 改动 MusicKit 网页接口时连接器会失效，需要自己维护。页面脚本只用了 `getInstance`、`nowPlayingItem`、`isPlaying`/`playbackState`、`currentPlaybackTime/Duration`、`volume`、`capabilities`、五个控制方法，以及封面地址的几个来源（`formatArtworkURL`、`artwork.url` 模板、`artworkURL`、页面的 Media Session 封面，见 POC-RESULTS §9.3）。
 - 不复制 WNP 扩展代码；协议按 [WNP-PROTOCOL](../WNP-PROTOCOL.md) 独立实现（见 NOTICE）。
 
 ## 验证

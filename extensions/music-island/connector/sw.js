@@ -15,10 +15,13 @@ const MAX_BACKOFF_MS = 15_000;
 const RESULT_TIMEOUT_MS = 5_000;
 const COVER_PX = 512;
 const MAX_COVER_BYTES = 1_500_000;
+const COVER_RETRY_MS = 30_000;
 const ALARM = "music-island-reconnect";
+const EVENT_NAMES = ["播放/暂停", "上一首", "下一首", "跳转", "音量"];
 
-/** tabId -> { port, player, sent, coverSentUrl, coverLoading, pending: Map<eventId, timer>, times } */
+/** tabId -> { port, player, sent, coverSentUrl, coverLoading, pending: Map<eventId, {timer, event}>, times } */
 const tabs = new Map();
+/** url -> { png } or { error, at } (failures are retried after COVER_RETRY_MS) */
 const coverCache = new Map();
 let socket = null; // { ws, ready, port }
 let connecting = false;
@@ -26,6 +29,13 @@ let retryTimer = null;
 let keepaliveTimer = null;
 let backoff = MIN_BACKOFF_MS;
 let status = { state: "disconnected", port: DEFAULT_PORT, adapter: null, error: null };
+// Shown in the popup, to diagnose real pages (no track metadata, no full URLs).
+let coverStatus = { sent: 0, error: null };
+let lastFailure = null;
+
+function coverError(error) {
+  coverStatus = { ...coverStatus, error };
+}
 
 async function adapterPort() {
   const { adapterPort } = await chrome.storage.local.get("adapterPort");
@@ -108,20 +118,21 @@ function onMessage(ws, data) {
     send(wnp.eventResult(ev.eventId, false));
     return;
   }
-  const timer = setTimeout(() => finish(tab, ev.eventId, false), RESULT_TIMEOUT_MS);
-  tab.pending.set(ev.eventId, timer);
+  const timer = setTimeout(() => finish(tab, ev.eventId, false, "网页 5 秒内无响应"), RESULT_TIMEOUT_MS);
+  tab.pending.set(ev.eventId, { timer, event: ev.event });
   try {
     tab.port.postMessage({ type: "command", id: ev.eventId, event: ev.event, data: ev.data });
   } catch {
-    finish(tab, ev.eventId, false);
+    finish(tab, ev.eventId, false, "标签页已断开");
   }
 }
 
-function finish(tab, eventId, ok) {
-  const timer = tab.pending.get(eventId);
-  if (timer === undefined) return;
-  clearTimeout(timer);
+function finish(tab, eventId, ok, error = "") {
+  const pending = tab.pending.get(eventId);
+  if (pending === undefined) return;
+  clearTimeout(pending.timer);
   tab.pending.delete(eventId);
+  if (!ok) lastFailure = { event: EVENT_NAMES[pending.event] ?? String(pending.event), error: error || "失败", at: Date.now() };
   send(wnp.eventResult(eventId, ok));
 }
 
@@ -154,21 +165,27 @@ async function sendCover(id) {
   const url = tab?.player?.cover;
   if (!url || tab.coverSentUrl === url || tab.coverLoading === url) return;
   tab.coverLoading = url;
-  const png = await loadCover(url);
+  const { png, error } = await loadCover(url);
   tab.coverLoading = null;
+  if (error) coverError(error);
   const current = tabs.get(id);
   if (!png || current?.player?.cover !== url || !current.sent || !socket?.ready) return;
   send(wnp.coverFrame(id, png));
   current.coverSentUrl = url;
+  coverStatus = { sent: coverStatus.sent + 1, error: null };
 }
 
 async function loadCover(url) {
-  if (!wnp.isAllowedCoverUrl(url)) return null;
-  if (coverCache.has(url)) return coverCache.get(url);
+  if (!wnp.isAllowedCoverUrl(url)) return { png: null, error: "封面地址不是 Apple 图片服务器" };
+  const cached = coverCache.get(url);
+  if (cached?.png) return cached;
+  // A failed download is retried later instead of never (it may have been a network blip).
+  if (cached && Date.now() - cached.at < COVER_RETRY_MS) return cached;
   let png = null;
+  let error = null;
   try {
     const res = await fetch(url, { credentials: "omit" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`下载失败 HTTP ${res.status}`);
     const bitmap = await createImageBitmap(await res.blob());
     const scale = Math.min(1, COVER_PX / Math.max(bitmap.width, bitmap.height));
     const w = Math.max(1, Math.round(bitmap.width * scale));
@@ -177,13 +194,16 @@ async function loadCover(url) {
     canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
     bitmap.close();
     const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
-    png = bytes.byteLength <= MAX_COVER_BYTES ? bytes : null;
-  } catch {
-    png = null; // the island shows a placeholder; text and controls still work
+    if (bytes.byteLength <= MAX_COVER_BYTES) png = bytes;
+    else error = "封面过大";
+  } catch (e) {
+    // The island shows a placeholder; text and controls still work.
+    error = String(e?.message || e?.name || "封面处理失败").slice(0, 80);
   }
-  coverCache.set(url, png);
+  const entry = png ? { png } : { png: null, error, at: Date.now() };
+  coverCache.set(url, entry);
   if (coverCache.size > 16) coverCache.delete(coverCache.keys().next().value);
-  return png;
+  return entry;
 }
 
 function isAppleMusicPage(sender) {
@@ -218,18 +238,21 @@ chrome.runtime.onConnect.addListener((port) => {
     if (tabs.get(tabId) !== tab) return;
     if (msg?.type === "state") {
       const state = wnp.sanitizePageState(msg.state);
+      if (state?.title && !state.cover) {
+        coverError(typeof msg.state?.cover === "string" && msg.state.cover ? "封面地址不是 Apple 图片服务器" : "网页没有提供封面地址");
+      }
       const now = Date.now();
       tab.times = { ...tab.times, updatedAt: now };
       if (state?.state === wnp.StateMode.PLAYING) tab.times.activeAt = now;
       tab.player = state ? wnp.toPlayer(tabId, state, tab.times) : null;
       publish(tabId);
     } else if (msg?.type === "result" && Number.isInteger(msg.id)) {
-      finish(tab, msg.id, msg.ok === true);
+      finish(tab, msg.id, msg.ok === true, typeof msg.error === "string" ? msg.error : "");
     }
   });
   port.onDisconnect.addListener(() => {
     if (tabs.get(tabId) !== tab) return;
-    for (const eventId of [...tab.pending.keys()]) finish(tab, eventId, false);
+    for (const eventId of [...tab.pending.keys()]) finish(tab, eventId, false, "标签页已关闭或刷新");
     tab.player = null;
     publish(tabId);
     tabs.delete(tabId);
@@ -239,7 +262,13 @@ chrome.runtime.onConnect.addListener((port) => {
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type !== "status") return false;
-  reply({ ...status, tabs: [...tabs.values()].filter((t) => t.player).length });
+  reply({
+    ...status,
+    tabs: [...tabs.values()].filter((t) => t.player).length,
+    pages: tabs.size,
+    cover: coverStatus,
+    lastFailure,
+  });
   return false;
 });
 
