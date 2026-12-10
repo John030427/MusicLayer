@@ -89,3 +89,15 @@
 1. **回到 ADR-001 重新评估接入方案**（当前 Gate 未通过，不得进入 Phase 1）：针对 WebNowPlaying `v3.1.0` 对 Apple Music 控制全失效及 MV3 稳定性问题，评估：① 向 WNP 上游提交修复 / 核查新版扩展；或 ② 自建最小权限专用浏览器扩展（直接正确调用 `MusicKit.getInstance().pause()` 等并按需只传目标源封面）。
 2. 修复 `crates/mi-wnp` 收到超大封面帧（>2 MiB）时直接断开整条连接导致重连死循环的问题，并补充回归测试。
 3. 在具备 Rust/MSVC 的 Windows 11 环境中补跑 Edge 列、R15/R16、R19（如安装官方应用）及 PH0-08（U01–U05）。
+
+
+## 7. WebNowPlaying 3.1.0 复测
+
+Windows 11 + Chromium 149 隔离配置，使用本机 Chrome 已安装的官方 WebNowPlaying 3.1.0 扩展文件、同一份 CI `mi-probe.exe` 和 Apple Music 网页公开试听。先从网页开始试听，待实际进度超过 1 秒后才开始发命令，避免把试听启动误判为命令确认。
+
+| 测试 | 暂停／继续 | 下一首 | 上一首 | 记录 |
+|---|---:|---:|---:|---|
+| WebNowPlaying 3.1.0 原版 | 0/4，收到回执后超时 | 0/2，`ProviderFailed` | 0/2，`ProviderFailed` | [探针报告](poc-evidence/musiclayer-wnp-stock-2026-12-10.json) |
+| 隔离副本保留 MusicKit 实例的方法调用上下文 | 4/4 | 2/2 | 2/2 | [探针报告](poc-evidence/musiclayer-wnp-binding-check-2026-12-10.json) |
+
+两组均成功连接并读取播放状态。对照结果支持 §5 的根因判断。成功结果来自单独修改过调用方式的测试副本，仅覆盖公开试听的四项操作。实际使用选择 [MusicIsland 浏览器悬浮窗](../extensions/music-island-pip/README.md)。

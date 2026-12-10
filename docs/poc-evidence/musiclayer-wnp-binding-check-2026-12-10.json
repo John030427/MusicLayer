@@ -1,0 +1,334 @@
+{
+  "tool": "mi-probe",
+  "version": "0.0.1",
+  "started_at_unix_ms": 1796890435191,
+  "os": "windows",
+  "arch": "x86_64",
+  "port": 17392,
+  "manual_fields": [
+    "Windows build",
+    "browser + version",
+    "WebNowPlaying extension version",
+    "real Apple Music Web or simulated extension"
+  ],
+  "connection_events": [
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "disconnected",
+        "reason": null,
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 491,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 6768,
+      "status": {
+        "state": "disconnected",
+        "reason": null,
+        "clients": 0
+      }
+    }
+  ],
+  "sources_seen": [
+    {
+      "name": "Apple Music",
+      "browser": "Chrome",
+      "target": true,
+      "capabilities": [
+        "set_state",
+        "previous",
+        "next",
+        "seek",
+        "volume",
+        "repeat",
+        "shuffle"
+      ]
+    },
+    {
+      "name": "",
+      "browser": "Chrome",
+      "target": false,
+      "capabilities": []
+    }
+  ],
+  "commands": [
+    {
+      "t_ms": 615,
+      "record": {
+        "request_id": 1,
+        "kind": {
+          "kind": "toggle_play_pause"
+        },
+        "wire": {
+          "wire": "set_state",
+          "state": "paused"
+        },
+        "source": "wnp:1:14075522506511",
+        "generation": 1,
+        "status": {
+          "status": "confirmed",
+          "noop": false
+        },
+        "requested_at": 615,
+        "accepted_at": 618,
+        "finished_at": 862,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 3,
+      "final_ms": 247
+    },
+    {
+      "t_ms": 1525,
+      "record": {
+        "request_id": 2,
+        "kind": {
+          "kind": "toggle_play_pause"
+        },
+        "wire": {
+          "wire": "set_state",
+          "state": "playing"
+        },
+        "source": "wnp:1:14075522506511",
+        "generation": 1,
+        "status": {
+          "status": "confirmed",
+          "noop": false
+        },
+        "requested_at": 1525,
+        "accepted_at": 1526,
+        "finished_at": 1606,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 1,
+      "final_ms": 81
+    },
+    {
+      "t_ms": 2268,
+      "record": {
+        "request_id": 3,
+        "kind": {
+          "kind": "next"
+        },
+        "wire": {
+          "wire": "next"
+        },
+        "source": "wnp:1:14075522506511",
+        "generation": 1,
+        "status": {
+          "status": "confirmed",
+          "noop": false
+        },
+        "requested_at": 2268,
+        "accepted_at": 2272,
+        "finished_at": 2423,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 4,
+      "final_ms": 155
+    },
+    {
+      "t_ms": 3088,
+      "record": {
+        "request_id": 4,
+        "kind": {
+          "kind": "previous"
+        },
+        "wire": {
+          "wire": "previous"
+        },
+        "source": "wnp:1:14075522506511",
+        "generation": 1,
+        "status": {
+          "status": "confirmed",
+          "noop": false
+        },
+        "requested_at": 3088,
+        "accepted_at": 3095,
+        "finished_at": 3169,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 7,
+      "final_ms": 81
+    },
+    {
+      "t_ms": 3830,
+      "record": {
+        "request_id": 5,
+        "kind": {
+          "kind": "toggle_play_pause"
+        },
+        "wire": {
+          "wire": "set_state",
+          "state": "paused"
+        },
+        "source": "wnp:1:14075522506511",
+        "generation": 1,
+        "status": {
+          "status": "confirmed",
+          "noop": false
+        },
+        "requested_at": 3830,
+        "accepted_at": 3834,
+        "finished_at": 3905,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 4,
+      "final_ms": 75
+    },
+    {
+      "t_ms": 4556,
+      "record": {
+        "request_id": 6,
+        "kind": {
+          "kind": "toggle_play_pause"
+        },
+        "wire": {
+          "wire": "set_state",
+          "state": "playing"
+        },
+        "source": "wnp:1:14075522506511",
+        "generation": 1,
+        "status": {
+          "status": "confirmed",
+          "noop": false
+        },
+        "requested_at": 4556,
+        "accepted_at": 4557,
+        "finished_at": 4629,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 1,
+      "final_ms": 73
+    },
+    {
+      "t_ms": 5285,
+      "record": {
+        "request_id": 7,
+        "kind": {
+          "kind": "next"
+        },
+        "wire": {
+          "wire": "next"
+        },
+        "source": "wnp:1:14075522506511",
+        "generation": 1,
+        "status": {
+          "status": "confirmed",
+          "noop": false
+        },
+        "requested_at": 5285,
+        "accepted_at": 5289,
+        "finished_at": 5363,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 4,
+      "final_ms": 78
+    },
+    {
+      "t_ms": 6027,
+      "record": {
+        "request_id": 8,
+        "kind": {
+          "kind": "previous"
+        },
+        "wire": {
+          "wire": "previous"
+        },
+        "source": "wnp:1:14075522506511",
+        "generation": 1,
+        "status": {
+          "status": "confirmed",
+          "noop": false
+        },
+        "requested_at": 6027,
+        "accepted_at": 6033,
+        "finished_at": 6106,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 6,
+      "final_ms": 79
+    }
+  ],
+  "summary": {
+    "next": {
+      "sent": 2,
+      "confirmed": 2,
+      "confirmed_noop": 0,
+      "failed": 0,
+      "timeout": 0,
+      "rejected": 0,
+      "late_confirmed": 0,
+      "success_rate": 1.0,
+      "ack_p50_ms": 4,
+      "ack_p95_ms": 4,
+      "confirm_p50_ms": 78,
+      "confirm_p95_ms": 155
+    },
+    "previous": {
+      "sent": 2,
+      "confirmed": 2,
+      "confirmed_noop": 0,
+      "failed": 0,
+      "timeout": 0,
+      "rejected": 0,
+      "late_confirmed": 0,
+      "success_rate": 1.0,
+      "ack_p50_ms": 6,
+      "ack_p95_ms": 7,
+      "confirm_p50_ms": 79,
+      "confirm_p95_ms": 81
+    },
+    "toggle_play_pause": {
+      "sent": 4,
+      "confirmed": 4,
+      "confirmed_noop": 0,
+      "failed": 0,
+      "timeout": 0,
+      "rejected": 0,
+      "late_confirmed": 0,
+      "success_rate": 1.0,
+      "ack_p50_ms": 1,
+      "ack_p95_ms": 4,
+      "confirm_p50_ms": 75,
+      "confirm_p95_ms": 247
+    }
+  },
+  "diagnostics": {
+    "local_addr": "127.0.0.1:17392",
+    "connections": [
+      {
+        "id": 1,
+        "origin": "chrome-extension://jfakgfcdgpghbbefmdfjkbdlibjgnbli",
+        "browser": "Chrome",
+        "players": 2,
+        "degraded_reason": null
+      }
+    ],
+    "accepted_total": 1,
+    "rejected_origins": {},
+    "refused_over_capacity": 0,
+    "handshake_failures": 0,
+    "parse_errors": 0,
+    "oversized_messages": 0,
+    "rate_limited": 0,
+    "invalid_covers": 0,
+    "unknown_players": 0,
+    "use_desktop_players": true
+  }
+}
