@@ -71,6 +71,20 @@ pub enum IdleBehavior {
     Hide,
 }
 
+/// What the island looks like when nobody hovers it (PRD §4.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RestStyle {
+    /// A thin bar flush with the top edge of the screen; the pointer at the edge opens the controls.
+    /// Default since user feedback (2026-12-10): always reachable, covers almost nothing.
+    #[default]
+    Strip,
+    /// The collapsed island (title, cover, progress) below the top edge.
+    Island,
+    /// The strip while a maximized window is in front, the island otherwise.
+    StripOverMaximized,
+}
+
 /// Island window (PRD F06, F20, §4.1).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -79,12 +93,11 @@ pub struct IslandConfig {
     pub hover_expand: bool,
     pub hover_expand_ms: u32,
     pub hover_collapse_ms: u32,
-    /// Shrink to a thin handle while a maximized window is in the foreground on the same screen.
-    /// Off by default: with most apps maximized, the island was otherwise only visible over the
-    /// desktop (user feedback 2026-12-10). Renamed from `handle_over_maximized`, whose saved
-    /// `true` was the old default, so existing files start with the new default.
-    pub shrink_over_maximized: bool,
-    pub handle_hover_ms: u32,
+    /// Replaces `handle_over_maximized` and `shrink_over_maximized` of earlier builds; files
+    /// that saved those get the new default.
+    pub rest: RestStyle,
+    /// How long the pointer stays on the strip before the controls open.
+    pub strip_hover_ms: u32,
     /// Hide while the foreground window is fullscreen (F20).
     pub hide_in_fullscreen: bool,
     pub when_idle: IdleBehavior,
@@ -101,8 +114,8 @@ impl Default for IslandConfig {
             hover_expand: true,
             hover_expand_ms: 180,
             hover_collapse_ms: 450,
-            shrink_over_maximized: false,
-            handle_hover_ms: 400,
+            rest: RestStyle::Strip,
+            strip_hover_ms: 300,
             hide_in_fullscreen: true,
             when_idle: IdleBehavior::Hint,
             monitor: None,
@@ -283,15 +296,25 @@ mod tests {
     }
 
     #[test]
-    fn the_old_saved_shrink_default_does_not_carry_over() {
-        // Files written by the first desktop build saved `handle_over_maximized: true` (the old
-        // default), which kept the island as a thin strip over every maximized app.
+    fn settings_saved_by_earlier_builds_get_the_new_rest_style() {
+        // The first desktop build saved `handle_over_maximized`, the next `shrink_over_maximized`;
+        // both are replaced by `rest`.
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.json");
-        fs::write(&path, br#"{"schema_version":1,"island":{"handle_over_maximized":true,"top_margin":10}}"#).unwrap();
-        let (cfg, _) = load(&path).unwrap();
-        assert!(!cfg.island.shrink_over_maximized);
-        assert_eq!(cfg.island.top_margin, 10, "other saved island settings are kept");
+        for old in [
+            br#"{"schema_version":1,"island":{"handle_over_maximized":true,"handle_hover_ms":400,"top_margin":10}}"#
+                .as_slice(),
+            br#"{"schema_version":1,"island":{"shrink_over_maximized":false,"top_margin":10}}"#.as_slice(),
+        ] {
+            fs::write(&path, old).unwrap();
+            let (cfg, _) = load(&path).unwrap();
+            assert_eq!(cfg.island.rest, RestStyle::Strip);
+            assert_eq!(cfg.island.top_margin, 10, "other saved island settings are kept");
+        }
+        fs::write(&path, br#"{"schema_version":1,"island":{"rest":"island"}}"#).unwrap();
+        assert_eq!(load(&path).unwrap().0.island.rest, RestStyle::Island, "a chosen style is kept");
+        fs::write(&path, br#"{"schema_version":1,"island":{"rest":"strip_over_maximized"}}"#).unwrap();
+        assert_eq!(load(&path).unwrap().0.island.rest, RestStyle::StripOverMaximized);
     }
 
     #[test]

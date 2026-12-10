@@ -24,7 +24,7 @@ use tauri_plugin_autostart::ManagerExt as _;
 use tauri_plugin_global_shortcut::ShortcutState;
 
 use hotkeys::{Action, HotkeyStatus, Hotkeys};
-use island::{IslandState, Mode, Rect, Request};
+use island::{IslandState, Layout, Mode, PointerWatch, Rect, Request};
 use view::{CommandView, View};
 
 const ISLAND: &str = "island";
@@ -50,7 +50,9 @@ pub struct AppState {
     core: Mutex<Option<Core>>,
     view: Mutex<View>,
     island: Mutex<IslandState>,
-    mode: Mutex<Mode>,
+    mode: Mutex<Layout>,
+    /// Where the island is now (physical pixels) and the scale of its monitor.
+    frame: Mutex<Option<(Rect, f64)>>,
     /// Physical rect of the monitor the island is on (for fullscreen detection).
     monitor: Mutex<Option<Rect>>,
     hotkeys: Mutex<Hotkeys>,
@@ -239,7 +241,7 @@ fn apply_island(app: &AppHandle) {
         let state = app.state::<AppState>();
         let Some(win) = app.get_webview_window(ISLAND) else { return };
         let cfg = lock(&state.config).island.clone();
-        let mode = island::mode(&cfg, &lock(&state.island));
+        let layout = island::layout(&cfg, &lock(&state.island));
         let monitor = island_monitor(app);
         *lock(&state.monitor) = monitor.as_ref().map(|m| Rect {
             x: m.position().x,
@@ -250,18 +252,19 @@ fn apply_island(app: &AppHandle) {
         let frame = monitor.as_ref().and_then(|m| {
             let wa = m.work_area();
             let wa = Rect { x: wa.position.x, y: wa.position.y, w: wa.size.width, h: wa.size.height };
-            island::frame(mode, wa, m.scale_factor(), cfg.top_margin)
+            island::frame(layout, wa, m.scale_factor(), cfg.top_margin)
         });
-        let previous = std::mem::replace(&mut *lock(&state.mode), mode);
+        *lock(&state.frame) = frame.zip(Some(monitor.as_ref().map_or(1.0, |m| m.scale_factor())));
+        let previous = std::mem::replace(&mut *lock(&state.mode), layout);
         // Content first, so a shrinking island never shows the larger layout clipped.
-        if previous != mode {
-            let _ = win.emit("island-mode", mode);
+        if previous != layout {
+            let _ = win.emit("island-mode", layout);
         }
         match frame {
             None => platform::hide(&win),
             Some(r) => {
                 platform::set_frame(&win, r);
-                if previous == Mode::Hidden || !win.is_visible().unwrap_or(false) {
+                if previous.mode == Mode::Hidden || !win.is_visible().unwrap_or(false) {
                     platform::show_without_focus(&win);
                     // GTK drops a resize issued before the window is first mapped.
                     platform::set_frame(&win, r);
@@ -312,6 +315,39 @@ fn spawn_foreground_watch(app: AppHandle) {
     });
 }
 
+/// Opens the controls when the pointer rests on the strip and closes them when it leaves (see
+/// `island::PointerWatch`). Polls the cursor; cheap, and only acts in the strip and expanded modes.
+fn spawn_pointer_watch(app: AppHandle) {
+    std::thread::spawn(move || {
+        let start = std::time::Instant::now();
+        let mut watch = PointerWatch::default();
+        loop {
+            std::thread::sleep(Duration::from_millis(80));
+            let state = app.state::<AppState>();
+            let mode = lock(&state.mode).mode;
+            if !matches!(mode, Mode::Strip | Mode::Expanded) {
+                watch = PointerWatch::default();
+                continue;
+            }
+            let cfg = lock(&state.config).island.clone();
+            let island = lock(&state.island).clone();
+            let placed = *lock(&state.frame);
+            let cursor = app.cursor_position().ok().map(|p| (p.x, p.y));
+            let now = start.elapsed().as_millis() as u64;
+            if let Some(request) = watch.step(now, &cfg, mode, &island, placed, cursor) {
+                {
+                    let mut s = lock(&state.island);
+                    if s.request == request {
+                        continue;
+                    }
+                    s.request = request;
+                }
+                apply_island(&app);
+            }
+        }
+    });
+}
+
 fn create_island(app: &AppHandle) -> tauri::Result<()> {
     let win = WebviewWindowBuilder::new(app, ISLAND, WebviewUrl::App("island.html".into()))
         .title("MusicIsland")
@@ -322,7 +358,7 @@ fn create_island(app: &AppHandle) -> tauri::Result<()> {
         // On Linux, GTK clamps a WebKitGTK window to ~200 px high unless it is resizable with an
         // explicit minimum size. Undecorated, the island has no resize border either way.
         .resizable(cfg!(target_os = "linux"))
-        .min_inner_size(island::HANDLE.0, island::HANDLE.1)
+        .min_inner_size(island::STRIP.0, island::STRIP.1)
         .always_on_top(true)
         .skip_taskbar(true)
         .visible_on_all_workspaces(true)
@@ -397,7 +433,7 @@ fn run_action(app: &AppHandle, action: Action) {
 #[derive(Serialize)]
 struct InitState {
     view: View,
-    mode: Mode,
+    mode: Layout,
     island: config::IslandConfig,
     platform: &'static str,
 }
@@ -660,7 +696,8 @@ fn main() {
         core: Mutex::new(None),
         view: Mutex::new(View::start_failed(port, "starting")),
         island: Mutex::new(IslandState::default()),
-        mode: Mutex::new(Mode::Hidden),
+        mode: Mutex::new(Layout::HIDDEN),
+        frame: Mutex::new(None),
         monitor: Mutex::new(None),
         hotkeys: Mutex::new(Hotkeys::default()),
         tray_island_item: Mutex::new(None),
@@ -729,6 +766,7 @@ fn main() {
             hotkeys::manage(&handle, table);
             let _ = launch_core(&handle);
             apply_island(&handle);
+            spawn_pointer_watch(handle.clone());
             spawn_foreground_watch(handle);
             Ok(())
         })

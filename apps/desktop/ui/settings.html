@@ -51,8 +51,15 @@
 <section aria-labelledby="h-island">
   <h2 id="h-island">灵动岛</h2>
   <label class="check"><input type="checkbox" id="island-enabled"> 显示灵动岛</label>
-  <label class="check"><input type="checkbox" id="hover-expand"> 鼠标悬停时展开</label>
-  <label class="check"><input type="checkbox" id="handle-max"> 最大化窗口在前台时收为细条，避免挡住标签栏（悬停后展开）</label>
+  <div class="field">
+    <label for="rest">平时的样子</label>
+    <select id="rest">
+      <option value="strip">顶部横条：鼠标移到屏幕顶端正中即展开控制</option>
+      <option value="island">灵动岛：显示歌名和封面</option>
+      <option value="strip_over_maximized">有最大化窗口时横条，否则灵动岛</option>
+    </select>
+  </div>
+  <label class="check"><input type="checkbox" id="hover-expand"> 灵动岛样式下，鼠标悬停时展开</label>
   <label class="check"><input type="checkbox" id="hide-full"> 全屏窗口（视频、游戏）在前台时自动隐藏</label>
   <div class="field">
     <label for="when-idle">没有可控制的音乐时</label>
@@ -66,7 +73,7 @@
     <select id="monitor"><option value="">主显示器</option></select>
   </div>
   <div class="field">
-    <label for="top-margin">离屏幕顶部（DIP）</label>
+    <label for="top-margin">灵动岛离屏幕顶部（DIP；横条总是贴边）</label>
     <input type="number" id="top-margin" min="0" max="200">
   </div>
 </section>

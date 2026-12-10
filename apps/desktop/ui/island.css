@@ -28,10 +28,18 @@ button { font: inherit; color: inherit; }
 }
 body[data-mode="collapsed"] .island { border-radius: 21px; }
 body[data-mode="expanded"] .island { border-radius: 22px; }
-body[data-mode="handle"] .island { border-radius: 3px; background: rgba(240, 240, 245, 0.55); border: 0; }
+/* Strip: 160 x 8 flush with the top edge of the screen; the pointer at the edge opens the controls. */
+body[data-mode="strip"] .island { border-radius: 0 0 6px 6px; border-top: 0; }
+body.flush[data-mode="expanded"] .island { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 0; }
 
-.handle, .compact, .full { display: none; }
-body[data-mode="handle"] .handle { display: block; }
+.strip, .compact, .full { display: none; }
+body[data-mode="strip"] .strip { display: block; position: absolute; inset: 0; }
+.s-fill { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--accent); }
+body.paused .s-fill, body.stale .s-fill { background: var(--muted); }
+body.no-media .s-fill { display: none; }
+/* Something needs attention (no tab, waiting for the extension): an amber dot in the middle. */
+body.no-media[data-mode="strip"] .strip::after { content: ""; position: absolute; left: 50%; top: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--warn); }
+body.status-error[data-mode="strip"] .strip::after { background: var(--bad); }
 body[data-mode="collapsed"] .compact { display: flex; }
 body[data-mode="expanded"] .full { display: block; }
 

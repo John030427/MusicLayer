@@ -10,7 +10,7 @@ const body = document.body;
 
 let view = null;
 let mode = "collapsed";
-let cfg = { hover_expand: true, hover_expand_ms: 180, hover_collapse_ms: 450, handle_hover_ms: 400 };
+let cfg = { hover_expand: true, hover_expand_ms: 180, hover_collapse_ms: 450, strip_hover_ms: 300 };
 let coverBase = "micover://localhost/";
 let pinned = false;
 let hovering = false;
@@ -109,6 +109,7 @@ function renderProgress() {
   const pct = `${Math.min(100, (p / m.duration_s) * 100)}%`;
   $("fill").style.width = pct;
   $("c-fill").style.width = pct;
+  $("s-fill").style.width = pct;
   $("pos").textContent = fmt(p);
   $("dur").textContent = fmt(m.duration_s);
   $("bar").setAttribute("aria-valuemax", String(m.duration_s));
@@ -226,7 +227,8 @@ function request(r) {
 function scheduleHover() {
   clearTimeout(hoverTimer);
   if (!hovering || pinned) return;
-  if (mode === "handle") hoverTimer = setTimeout(() => request("peek"), cfg.handle_hover_ms);
+  // The strip opens the controls directly (the Rust side also watches the pointer there).
+  if (mode === "strip") hoverTimer = setTimeout(() => request("expanded"), cfg.strip_hover_ms);
   else if (mode === "collapsed" && cfg.hover_expand) hoverTimer = setTimeout(() => request("expanded"), cfg.hover_expand_ms);
 }
 
@@ -315,16 +317,19 @@ $("retry").addEventListener("click", (e) => {
 
 // ---- wiring -----------------------------------------------------------------------------------
 
-function setMode(m) {
+function setMode(layout) {
+  const m = layout.mode;
   mode = m;
   body.dataset.mode = m === "hidden" ? "collapsed" : m;
+  // Grown out of the strip: hangs from the top edge of the screen.
+  body.classList.toggle("flush", !!layout.flush);
   if (m !== "expanded" && pinned && m !== "hidden") pinned = false;
   render();
   scheduleHover();
 }
 
 setInterval(() => {
-  if (body.classList.contains("playing") && mode !== "handle" && mode !== "hidden") renderProgress();
+  if (body.classList.contains("playing") && mode !== "hidden") renderProgress();
 }, 1000);
 
 (async () => {

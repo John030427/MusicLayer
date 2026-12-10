@@ -67,9 +67,11 @@ function islandGeometry() {
  * CI); a user would simply move the mouse again. Logged so a regression stays visible.
  */
 async function hoverUntilExpanded(g0) {
+  const cx = g0.x + Math.floor(g0.w / 2);
   for (let attempt = 1; attempt <= 2; attempt++) {
-    xdo("mousemove", String(g0.x + 120), String(g0.y + 20));
-    xdo("mousemove", String(g0.x + 124), String(g0.y + 22));
+    // The strip is flush with the top edge: the pointer at y = 0..7 is on it.
+    xdo("mousemove", String(cx), String(g0.y + 2));
+    xdo("mousemove", String(cx + 4), String(g0.y + 3));
     try {
       return await until("expanded island", () => {
         const g = islandGeometry();
@@ -78,7 +80,7 @@ async function hoverUntilExpanded(g0) {
     } catch (e) {
       if (attempt === 2) throw e;
       console.log("# hover did not expand the island on the first pass; moving out and back in");
-      xdo("mousemove", String(g0.x + 120), "700");
+      xdo("mousemove", String(cx), "700");
       await sleep(600);
     }
   }
@@ -125,13 +127,13 @@ after(async () => {
 });
 
 test("island, hotkeys and clicks control the page through the extension", { skip, timeout: 120_000 }, async () => {
-  // Collapsed island at the top centre before anything connects.
-  const g0 = await until("collapsed island", () => {
+  // Default look: a 160 x 8 strip flush with the top edge, centred (user feedback 2026-12-10).
+  const g0 = await until("strip", () => {
     const g = islandGeometry();
-    return g.w === 240 && g.h === 42 ? g : null;
+    return g.w === 160 && g.h === 8 ? g : null;
   });
-  assert.equal(g0.x, Math.floor((screen().w - 240) / 2));
-  assert.equal(g0.y, 6);
+  assert.equal(g0.x, Math.floor((screen().w - 160) / 2));
+  assert.equal(g0.y, 0);
 
   const page = await context.newPage();
   // The page variant without MusicKit.formatArtworkURL (real device E02).
@@ -148,10 +150,12 @@ test("island, hotkeys and clicks control the page through the extension", { skip
   assert.ok(coverRequests.some((u) => u.endsWith("/512x512bb.jpg")), coverRequests.join("\n"));
   await popup.close();
 
-  // Hover expands, leaving collapses (PRD §4.1 timings: 180 ms / 450 ms).
+  // The pointer on the strip opens the controls, hanging from the top edge; leaving closes them.
   const g1 = await hoverUntilExpanded(g0);
-  xdo("mousemove", String(g0.x + 120), "700");
-  await until("collapsed again", () => islandGeometry().h === 42);
+  assert.equal(g1.y, 0, "the opened island stays flush so the pointer at the edge is still on it");
+  assert.equal(g1.x, Math.floor((screen().w - 360) / 2));
+  xdo("mousemove", String(g0.x + 80), "700");
+  await until("back to the strip", () => islandGeometry().h === 8);
 
   // Real global hotkeys (PRD §5 defaults).
   xdo("key", "ctrl+alt+shift+space");
@@ -165,8 +169,8 @@ test("island, hotkeys and clicks control the page through the extension", { skip
   xdo("mousemove", String(g1.x + 286), String(g1.y + 122));
   xdo("click", "1");
   await until("playing by click", async () => (await mk()).playing === true);
-  xdo("mousemove", String(g0.x + 120), "700");
-  await until("collapsed after click", () => islandGeometry().h === 42);
+  xdo("mousemove", String(g0.x + 80), "700");
+  await until("strip after click", () => islandGeometry().h === 8);
 
   // Closing the tab is reported; the island does not keep controlling it.
   await page.close();

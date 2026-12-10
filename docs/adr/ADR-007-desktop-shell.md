@@ -16,9 +16,10 @@
 4. **灵动岛窗口**：
    - 无边框、透明、置顶、不进任务栏；`focusable(false)` 在 Windows 上就是 `WS_EX_NOACTIVATE`，另加 `WS_EX_TOOLWINDOW`，显示用 `SW_SHOWNOACTIVATE`，移动用 `SetWindowPos(SWP_NOACTIVATE)`。
    - 兜底：点击后若灵动岛仍成了前台窗口，把焦点还给之前的窗口（WebView2 可能自己抢焦点，这正是 U01 要验证的）。
-   - 窗口尺寸就是岛的尺寸（240×42 / 360×152 / 细条 120×6 DIP），没有大块透明边距；只有圆角外的几个像素仍属于窗口。
-   - 模式由 Rust 侧的纯函数决定（`island.rs`，有单元测试）：用户隐藏 > 全屏避让 > 空闲隐藏 > 固定/展开 > 细条 > 折叠。悬停计时在前端（180/450/400ms，可配置）。
-5. **前台检测**（F20、§4.1）：Windows 上每 400ms 查一次前台窗口：覆盖整个显示器（或 `SHQueryUserNotificationState` 报告 D3D 全屏/演示模式）时隐藏；最大化时默认照常显示，设置里可改为收成细条（原默认收细条，用户反馈后改为可选）。只看灵动岛所在显示器。
+   - 窗口尺寸就是岛的尺寸（横条 160×8 / 折叠 240×42 / 展开 360×152 DIP），没有大块透明边距；只有圆角外的几个像素仍属于窗口。横条和从横条展开的岛紧贴工作区顶边（`flush`），灵动岛样式离顶边 `top_margin`。
+   - 模式由 Rust 侧的纯函数决定（`island.rs`，有单元测试）：用户隐藏 > 全屏避让 > 空闲隐藏 > 固定/展开 > 平时样式（`rest`：`strip` 默认 / `island` / `strip_over_maximized`）。
+   - 横条的悬停由 Rust 判断（`PointerWatch`）：每 80ms 取一次鼠标位置，停在横条上（左右各放宽 24 DIP）300ms 展开，离开展开的岛 450ms 收回。不依赖网页视图在不激活的几像素高窗口里收到鼠标事件（真机 U06 失败的原因之一）。灵动岛样式的悬停计时仍在前端（180/450ms，可配置）。
+5. **前台检测**（F20、§4.1）：Windows 上每 400ms 查一次前台窗口：覆盖整个显示器（或 `SHQueryUserNotificationState` 报告 D3D 全屏/演示模式）时隐藏；最大化窗口只影响“仅在最大化时用横条”这一样式。只看灵动岛所在显示器。
 6. **封面**：不经 IPC 传字节。自定义协议 `micover`（Windows 上为 `http://micover.localhost/<hash>`）按哈希从当前快照取 PNG；CSP 只允许 `'self'`、IPC 与 `micover`，不允许远程资源。
 7. **快捷键**：`tauri-plugin-global-shortcut`（底层 `RegisterHotKey`，带 `MOD_NOREPEAT`）。只在“按下”时执行。保存设置时新组合注册失败，保留原组合并提示（F08）。
 8. **其他插件**：`single-instance`（第二次启动打开设置，避免两个进程争端口）、`autostart`（默认关闭）。
@@ -35,7 +36,7 @@
 已运行（Linux + Xvfb，真实 `music-island` 二进制，扩展 + 模拟页面）：
 
 - 15 个单元测试：模式规则、几何（含 150% 副屏、过小工作区）、快捷键解析、View 状态映射。
-- e2e：灵动岛位于顶部正中、240×42；悬停展开 360×152、离开收回；`Ctrl+Alt+Shift+Space` 暂停、`Ctrl+Alt+Shift+PageDown` 下一首；点击岛上的播放键恢复播放；关闭标签页后显示 NoSource。把快捷键解绑后测试会失败（已验证）。
+- e2e：默认横条位于顶边正中、160×8、y=0；鼠标移到顶边横条上展开为紧贴顶边的 360×152、离开收回横条；`Ctrl+Alt+Shift+Space` 暂停、`Ctrl+Alt+Shift+PageDown` 下一首；点击岛上的播放键恢复播放；关闭标签页后显示 NoSource。把快捷键解绑后测试会失败（已验证）。
 - Windows 交叉编译类型检查与 clippy 通过；CI 在 Windows 上编译 `music-island.exe` 并上传。
 
 **未运行（须 Windows 真机）**：不抢焦点（U01）、尺寸切换闪烁与圆角点击（U02）、混合 DPI 与多显示器（U03）、内存（U04）、全屏避让与最大化细条（U05）、托盘、开机启动。步骤见 [PHASE0-RUNBOOK §8](../PHASE0-RUNBOOK.md)。
