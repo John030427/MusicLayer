@@ -15,7 +15,7 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::Message;
 
-pub use mi_wnp::DEFAULT_ALLOWED_ORIGIN as EXTENSION_ORIGIN;
+pub use mi_wnp::WNP_EXTENSION_ORIGIN as EXTENSION_ORIGIN;
 
 pub const CHROME_UA: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";

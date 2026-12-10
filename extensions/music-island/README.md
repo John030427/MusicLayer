@@ -5,7 +5,7 @@
 ## 安装
 
 1. 在 Chrome 地址栏打开 `chrome://extensions`，或在 Edge 打开 `edge://extensions`。
-2. 打开「开发者模式」，点击「加载已解压的扩展程序」。选择本说明所在的 `extensions/music-island-pip` 文件夹，该文件夹直接包含 `manifest.json`。
+2. 打开「开发者模式」，点击「加载已解压的扩展程序」。选择本说明所在的 `extensions/music-island` 文件夹，该文件夹直接包含 `manifest.json`。
 3. 打开或刷新 [Apple Music 网页播放器](https://music.apple.com/)，从网页播放一首歌，再点击右下角的「打开悬浮窗」。可以拖动小窗顶部移动位置。
 
 扩展直接从文件夹加载，无需编译。加载后如更新了代码，在扩展管理页重新加载 MusicIsland，再刷新 Apple Music 网页。

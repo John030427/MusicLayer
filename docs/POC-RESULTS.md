@@ -100,4 +100,4 @@ Windows 11 + Chromium 149 隔离配置，使用本机 Chrome 已安装的官方 
 | WebNowPlaying 3.1.0 原版 | 0/4，收到回执后超时 | 0/2，`ProviderFailed` | 0/2，`ProviderFailed` | [探针报告](poc-evidence/musiclayer-wnp-stock-2026-12-10.json) |
 | 隔离副本保留 MusicKit 实例的方法调用上下文 | 4/4 | 2/2 | 2/2 | [探针报告](poc-evidence/musiclayer-wnp-binding-check-2026-12-10.json) |
 
-两组均成功连接并读取播放状态。对照结果支持 §5 的根因判断。成功结果来自单独修改过调用方式的测试副本，仅覆盖公开试听的四项操作。实际使用选择 [MusicIsland 浏览器悬浮窗](../extensions/music-island-pip/README.md)。
+两组均成功连接并读取播放状态。对照结果支持 §5 的根因判断。成功结果来自单独修改过调用方式的测试副本，仅覆盖公开试听的四项操作。实际使用选择 [MusicIsland 浏览器悬浮窗](../extensions/music-island/README.md)。

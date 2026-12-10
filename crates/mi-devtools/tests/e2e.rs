@@ -302,6 +302,33 @@ async fn covers_are_validated_and_may_arrive_first() {
 }
 
 #[tokio::test]
+async fn oversized_cover_is_dropped_without_closing_the_connection() {
+    // Real device (R11): YouTube covers converted to PNG exceed the cover limit. Closing the
+    // connection made the extension reconnect and resend the same cover once per second.
+    let (wnp, engine) = setup().await;
+    let ext = connect(&wnp).await;
+    ext.add_player(1, FakePlayer::apple_music()).await;
+    wait_for(&engine, "apple music selected", |s| s.current.is_some()).await;
+    let mut huge = 2u32.to_le_bytes().to_vec();
+    huge.extend_from_slice(&mi_wnp::protocol::PNG_SIGNATURE);
+    huge.resize(4 + 3 * 1024 * 1024, 0);
+    ext.send_binary(huge).await;
+    // A normal cover afterwards still arrives on the same connection.
+    let mut cover = 1u32.to_le_bytes().to_vec();
+    cover.extend_from_slice(&mi_wnp::protocol::PNG_SIGNATURE);
+    cover.extend_from_slice(b"small");
+    ext.send_binary(cover).await;
+    wait_for(&engine, "cover on the same connection", |s| s.current.as_ref().is_some_and(|c| c.media.cover.is_some()))
+        .await;
+    let d = wnp.diagnostics();
+    assert_eq!(d.accepted_total, 1, "the connection must not be recycled");
+    assert_eq!(d.oversized_covers, 1);
+    assert_eq!(d.accepted_covers, 1);
+    assert_eq!(d.oversized_messages, 0);
+    assert_eq!(engine.snapshots().borrow().connection.state, Connection::Connected);
+}
+
+#[tokio::test]
 async fn oversized_text_closes_the_connection() {
     let (wnp, engine) = setup().await;
     let ext = connect(&wnp).await;

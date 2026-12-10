@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>MusicIsland</title>
+<style>
+  :root { color-scheme: light dark; font: 13px "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; padding: 14px 16px; width: 260px; }
+  h1 { margin: 0 0 10px; font-size: 15px; }
+  p { margin: 6px 0; }
+  #state::before { content: "●"; margin-right: 6px; color: #9aa3ad; }
+  #state[data-state="connected"]::before { color: #2fa36b; }
+  #state[data-state="incompatible"]::before { color: #d6453d; }
+  .muted { color: #8a939d; font-size: 12px; }
+  form { display: flex; gap: 6px; margin-top: 12px; align-items: center; }
+  input { width: 80px; }
+</style>
+</head>
+<body>
+<h1>MusicIsland</h1>
+<p id="state" role="status">…</p>
+<p id="tabs" class="muted"></p>
+<p id="error" class="muted"></p>
+<form id="form">
+  <label for="port">桌面端端口</label>
+  <input id="port" type="number" min="1" max="65535" required>
+  <button type="submit">保存</button>
+</form>
+<script src="popup.js"></script>
+</body>
+</html>

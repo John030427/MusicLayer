@@ -6,7 +6,7 @@ MusicIsland 是一个面向 Windows 11 的非官方 Apple Music 网页桌面伴�
 
 **当前阶段：Phase 0 技术验证。** Windows 真机验证发现 WebNowPlaying 能读取曲目，但基础控制未通过。详见 [Phase 0 结果](docs/POC-RESULTS.md)。
 
-可以在 Chrome 或 Edge 加载 [浏览器悬浮窗原型](extensions/music-island-pip/README.md)，直接控制 Apple Music 网页的播放、暂停和上下首。原型采用浏览器自带的画中画窗口，见 [ADR-004](docs/adr/ADR-004-pip-prototype.md)。
+可以在 Chrome 或 Edge 加载 [浏览器悬浮窗原型](extensions/music-island/README.md)，直接控制 Apple Music 网页的播放、暂停和上下首。原型采用浏览器自带的画中画窗口，见 [ADR-004](docs/adr/ADR-004-pip-prototype.md)。
 
 ## 产品方向
 

@@ -28,15 +28,25 @@ use crate::player::{browser_from_user_agent, WnpPlayer};
 use crate::protocol::{self, Incoming, WireEvent, WnpState};
 
 /// The WebNowPlaying extension in the Chrome Web Store (Edge also installs from there, per the
-/// extension README). The actual Origin still has to be confirmed on a real machine (PH0-07).
-pub const DEFAULT_ALLOWED_ORIGIN: &str = "chrome-extension://jfakgfcdgpghbbefmdfjkbdlibjgnbli";
+/// extension README). Confirmed on Windows 11 + Chrome (docs/POC-RESULTS.md, R02).
+pub const WNP_EXTENSION_ORIGIN: &str = "chrome-extension://jfakgfcdgpghbbefmdfjkbdlibjgnbli";
+
+/// MusicIsland's own extension (extensions/music-island). The ID is fixed by the public `key` in
+/// its manifest, so it is the same in Chrome and Edge when loaded unpacked.
+pub const MUSIC_ISLAND_EXTENSION_ORIGIN: &str = "chrome-extension://kcoejfcmhdjaogmgecodpfdcmojmmplp";
+
+/// Origins accepted without configuration.
+pub const DEFAULT_ALLOWED_ORIGINS: [&str; 2] = [MUSIC_ISLAND_EXTENSION_ORIGIN, WNP_EXTENSION_ORIGIN];
 
 #[derive(Debug, Clone)]
 pub struct Limits {
     pub max_connections: usize,
     pub max_players_per_connection: usize,
     pub max_text_bytes: usize,
+    /// Covers above this are dropped; the connection stays open.
     pub max_cover_bytes: usize,
+    /// Any frame above this closes the connection (it is never buffered whole).
+    pub max_frame_bytes: usize,
     pub max_messages_per_sec: u32,
     pub parse_failures_degraded: u32,
     pub parse_failures_close: u32,
@@ -53,6 +63,7 @@ impl Default for Limits {
             max_players_per_connection: 64,
             max_text_bytes: 64 * 1024,
             max_cover_bytes: 2 * 1024 * 1024,
+            max_frame_bytes: 16 * 1024 * 1024,
             max_messages_per_sec: 300,
             parse_failures_degraded: 20,
             parse_failures_close: 200,
@@ -75,8 +86,12 @@ pub struct AdapterConfig {
 
 impl AdapterConfig {
     pub fn new(port: u16, extra_origins: impl IntoIterator<Item = String>) -> Self {
-        let mut allowed_origins = vec![DEFAULT_ALLOWED_ORIGIN.to_string()];
-        allowed_origins.extend(extra_origins);
+        let mut allowed_origins: Vec<String> = DEFAULT_ALLOWED_ORIGINS.iter().map(|o| o.to_string()).collect();
+        for origin in extra_origins {
+            if !allowed_origins.contains(&origin) {
+                allowed_origins.push(origin);
+            }
+        }
         AdapterConfig {
             port,
             adapter_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -116,6 +131,10 @@ pub struct Diagnostics {
     pub oversized_messages: u64,
     pub rate_limited: u64,
     pub invalid_covers: u64,
+    /// Valid PNG covers received.
+    pub accepted_covers: u64,
+    /// Covers dropped for exceeding `max_cover_bytes` (e.g. a full-size YouTube thumbnail).
+    pub oversized_covers: u64,
     pub unknown_players: u64,
     pub use_desktop_players: Option<bool>,
 }
@@ -353,8 +372,8 @@ async fn handle_connection(shared: Arc<Shared>, stream: TcpStream) {
     let mut hs = HandshakeInfo::default();
     let allowed = shared.cfg.allowed_origins.clone();
     let ws_config = WebSocketConfig::default()
-        .max_message_size(Some(limits.max_cover_bytes + 4))
-        .max_frame_size(Some(limits.max_cover_bytes + 4));
+        .max_message_size(Some(limits.max_frame_bytes))
+        .max_frame_size(Some(limits.max_frame_bytes));
 
     let callback = |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
         let header = |name: &str| req.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
@@ -635,10 +654,17 @@ impl Conn {
             self.shared.bump(|d| d.invalid_covers += 1);
             return;
         };
-        if png.len() > limits.max_cover_bytes || !protocol::is_png(png) {
+        // Drop the cover, never the connection: the extension would reconnect and resend the
+        // same cover, looping once per second (real device, R11).
+        if png.len() > limits.max_cover_bytes {
+            self.shared.bump(|d| d.oversized_covers += 1);
+            return;
+        }
+        if !protocol::is_png(png) {
             self.shared.bump(|d| d.invalid_covers += 1);
             return;
         }
+        self.shared.bump(|d| d.accepted_covers += 1);
         let cover = Cover { hash: fnv1a(png), len: png.len(), png: Arc::new(png.to_vec()) };
         if let Some(p) = self.players.get_mut(&id) {
             p.cover = Some(cover);

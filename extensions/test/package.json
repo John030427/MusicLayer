@@ -1,0 +1,12 @@
+{
+  "name": "music-island-extension-tests",
+  "private": true,
+  "description": "Tests for extensions/music-island. Mock pages here are test-only and never shipped.",
+  "scripts": {
+    "test": "node --test \"unit/*.test.mjs\"",
+    "e2e": "node --test --test-concurrency=1 \"e2e/*.test.cjs\""
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- TEST ONLY. Served by the e2e test in place of https://music.apple.com so the extension can be
+     exercised without an Apple account. It imitates the few MusicKit members page.js uses, and
+     its methods fail when called without the instance as `this` (the WebNowPlaying 3.1.0 bug). -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Mock Apple Music (test)</title></head>
+<body>
+<p id="now">-</p>
+<script>
+(() => {
+  "use strict";
+  const tracks = [
+    { name: "Mock Track One", artistName: "Mock Artist", albumName: "Mock Album", durationInMillis: 200000 },
+    { name: "Mock Track Two", artistName: "Mock Artist", albumName: "Mock Album", durationInMillis: 210000 },
+    { name: "Mock Track Three", artistName: "Mock Artist", albumName: "Mock Album", durationInMillis: 220000 },
+  ].map((a, i) => ({
+    id: String(i + 1),
+    attributes: { ...a, artwork: { url: `https://is1-ssl.mzstatic.com/image/thumb/mock-${i + 1}/{w}x{h}bb.png`, width: 3000, height: 3000 } },
+  }));
+
+  const calls = [];
+  let instance = null;
+  function guard(self, name) {
+    calls.push(name);
+    if (self !== instance) throw new TypeError(`${name} called without the MusicKit instance as this`);
+  }
+
+  class MockKit {
+    constructor() {
+      this._index = 1;
+      this._playing = false;
+      this._position = 0;
+      this._since = 0;
+      this.volume = 0.8;
+      this.capabilities = { canPause: true, canSkipToPreviousItem: true, canSkipToNextItem: true, canSeek: true, canSetVolume: true };
+    }
+    get nowPlayingItem() { return tracks[this._index]; }
+    get isPlaying() { return this._playing; }
+    get playbackState() { return this._playing ? 2 : 3; }
+    get currentPlaybackDuration() { return tracks[this._index].attributes.durationInMillis / 1000; }
+    get currentPlaybackTime() {
+      return this._playing ? this._position + (Date.now() - this._since) / 1000 : this._position;
+    }
+    _settle(fn) {
+      return new Promise((resolve) => setTimeout(() => { fn(); render(); resolve(); }, 80));
+    }
+    play() {
+      guard(this, "play");
+      return this._settle(() => { if (!this._playing) { this._playing = true; this._since = Date.now(); } });
+    }
+    pause() {
+      guard(this, "pause");
+      return this._settle(() => { if (this._playing) { this._position = this.currentPlaybackTime; this._playing = false; } });
+    }
+    stop() {
+      guard(this, "stop");
+      return this._settle(() => { this._playing = false; this._position = 0; });
+    }
+    skipToNextItem() {
+      guard(this, "skipToNextItem");
+      return this._settle(() => { this._index = Math.min(this._index + 1, tracks.length - 1); this._restart(); });
+    }
+    skipToPreviousItem() {
+      guard(this, "skipToPreviousItem");
+      return this._settle(() => { this._index = Math.max(this._index - 1, 0); this._restart(); });
+    }
+    seekToTime(t) {
+      guard(this, "seekToTime");
+      return this._settle(() => { this._position = t; this._since = Date.now(); });
+    }
+    _restart() { this._position = 0; this._since = Date.now(); }
+  }
+
+  function render() {
+    const mk = instance;
+    document.getElementById("now").textContent = `${mk.nowPlayingItem.attributes.name} ${mk.isPlaying ? "playing" : "paused"}`;
+  }
+
+  window.MusicKit = {
+    getInstance() { return instance; },
+    formatArtworkURL(artwork, w, h) { return artwork.url.replace("{w}", w).replace("{h}", h); },
+  };
+  instance = new MockKit();
+  window.__mock = { instance, calls };
+  render();
+})();
+</script>
+</body>
+</html>

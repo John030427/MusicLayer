@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "MusicIsland",
+  "description": "Connects the Apple Music web player to the MusicIsland desktop app, and offers an always-on-top mini player.",
+  "version": "0.2.0",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmTKAU6+I72yiPSfLPqewJg/FY6mN52TWmRXvD+/qbkj2hJ30/01iymYIqD6RSascs9whdaUs4FsSiOxzvXPC7+zy6MOEPAJ+CjUpPvaxagIz+5mufxka4HtxET/Yuo+uoF1eqsc/hF10+jDvUhMvWpD0wTnyMXtaNHeDBg6HvlOg66fmrWWqXEnmVLvvXfHyQtaSjB3PS30N1btqL8zDg7IRAHyrw029ZecGRWlLAsvGdT16v60vqk5jgZqfRp3qQYjozs8AaCDyifVotPcEGa+gRTqQJJDV6O14uvo2aewrarWjcWErmIEmFQTI0PpaqkBDBOQq6eFJ1aCBHlKkXwIDAQAB",
+  "permissions": [
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.mzstatic.com/*"
+  ],
+  "background": {
+    "service_worker": "connector/sw.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "MusicIsland",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://music.apple.com/*"
+      ],
+      "js": [
+        "connector/page.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://music.apple.com/*"
+      ],
+      "js": [
+        "connector/bridge.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://music.apple.com/*"
+      ],
+      "js": [
+        "player.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

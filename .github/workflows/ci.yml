@@ -43,3 +43,34 @@ jobs:
           path: target/release/mi-probe.exe
           if-no-files-found: error
           retention-days: 30
+
+  # extensions/music-island: protocol unit tests, then Chromium + the real mi-probe against a
+  # test-only mock of the Apple Music page. Not a substitute for the real-device runbook.
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extensions/test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: build mi-probe
+        working-directory: .
+        run: cargo build -p mi-probe --locked
+      - name: unit
+        run: npm test
+      - name: e2e
+        run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        with:
+          name: music-island-extension
+          path: extensions/music-island
+          if-no-files-found: error
+          retention-days: 30
