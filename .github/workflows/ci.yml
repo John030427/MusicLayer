@@ -15,7 +15,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -25,3 +25,21 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: test
         run: cargo test --workspace --locked
+      # A ready-to-run mi-probe.exe for Phase 0 real-device testing, so the test machine needs
+      # no Rust or Visual Studio Build Tools. Static CRT: no VC++ redistributable required.
+      - name: build mi-probe.exe
+        if: runner.os == 'Windows'
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked -p mi-probe
+      - name: sha256 of mi-probe.exe
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: (Get-FileHash target/release/mi-probe.exe -Algorithm SHA256).Hash
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: mi-probe-windows-x64
+          path: target/release/mi-probe.exe
+          if-no-files-found: error
+          retention-days: 30

@@ -4,14 +4,16 @@
 
 ## 0. 准备
 
-1. 安装 Rust：<https://rustup.rs>（需要 Visual Studio Build Tools 的 “Desktop development with C++”）。
-2. 在仓库根目录构建：
+1. 获取 `mi-probe.exe`，二选一：
+   - **不装开发工具（推荐用于只做验证）**：在 GitHub 仓库的 Actions 页面打开最近一次成功的 `ci` 运行，下载构建产物 `mi-probe-windows-x64`（zip，内含 `mi-probe.exe`，静态链接，无需 VC++ 运行库）。运行日志的 “sha256 of mi-probe.exe” 步骤给出了校验值，可用 `Get-FileHash mi-probe.exe` 核对。程序未签名，首次运行可能出现 SmartScreen 提示。下文命令中的 `.\target\release\mi-probe.exe` 换成你解压后的路径。这种方式下发现 bug 只能记录，不能在本机修改后重新编译。
+   - **自己编译**：安装 Rust（<https://rustup.rs>，需要 Visual Studio Build Tools 的 “Desktop development with C++”），在仓库根目录运行：
 
-   ```powershell
-   cargo build --release -p mi-probe
-   ```
+     ```powershell
+     cargo build --release -p mi-probe
+     ```
 
-   产物：`target\release\mi-probe.exe`。
+     产物：`target\release\mi-probe.exe`。
+2. 窗口技术验证（第 6 节）需要编译 Tauri 原型，必须走“自己编译”。
 3. 在 Edge 和 Chrome 中分别安装 WebNowPlaying 扩展（Chrome 应用商店，Edge 也从该商店安装），记录扩展版本。
 4. 在扩展设置的 Adapters 页面点击 “Add custom adapter”，端口填 `7391`（或你用 `--port` 指定的端口），确保已启用。
 5. 打开 <https://music.apple.com> 并登录自己的账号。本工具不读取、不需要任何账号信息。

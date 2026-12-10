@@ -12,7 +12,7 @@
 | 系统 | Linux x86_64（云端开发容器），**不是 Windows** |
 | 工具链 | rustc 1.97.0 / cargo 1.97.0 |
 | 浏览器 / 扩展 / Apple Music | 无。端到端测试使用 `mi-devtools` 中的**模拟扩展** |
-| Windows 目标 | 仅 `cargo check --target x86_64-pc-windows-msvc` 通过（类型检查，未链接、未运行） |
+| Windows 目标 | 开发容器中仅 `cargo check --target x86_64-pc-windows-msvc` 通过。GitHub Actions `windows-latest`（Windows Server 2025，rustc 1.100.1 MSVC）上 fmt、clippy 与 101 个测试全部通过（run 48470228030）。这证明能在 Windows 上编译和运行测试，**不是真机验证**（无浏览器、扩展、Apple Music，也不是 Windows 11） |
 
 ## 2. 自动化测试（已运行）
 
