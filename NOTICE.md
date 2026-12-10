@@ -4,7 +4,7 @@ MusicIsland 是非官方项目，与 Apple Inc. 无隶属或授权关系。项�
 
 ## 参考的第三方源码（只读，未复制代码）
 
-以下源码仅用于理解 WebNowPlaying rev3 协议行为，本仓库**没有复制其中任何代码**。`crates/mi-wnp` 是独立实现。
+以下源码仅用于理解 WebNowPlaying rev3 协议行为，本仓库**没有复制其中任何代码**。`crates/mi-wnp`（桌面端）与 `extensions/music-island/connector`（浏览器端）都是按 [WNP-PROTOCOL](docs/WNP-PROTOCOL.md) 独立实现的。扩展的页面脚本直接调用 Apple 网页公开的 MusicKit 对象，没有参考 WNP 的 `AppleMusic.ts` 写法（其写法正是真机控制失败的原因）。
 
 | 项目 | 仓库 | Commit | 阅读的文件 | 许可 |
 |---|---|---|---|---|
@@ -15,4 +15,16 @@ MusicIsland 是非官方项目，与 Apple Inc. 无隶属或授权关系。项�
 
 ## Rust 依赖
 
-依赖版本由 `Cargo.lock` 锁定。2026-12-10 统计：96 个第三方 crate（含各平台条件依赖），许可证均为 MIT、Apache-2.0、BSD-2-Clause、Unlicense、Unicode-3.0 或其组合，无 copyleft 独占许可（2 个 crate 为 `MIT OR Apache-2.0 OR LGPL-2.1-or-later`，按 MIT/Apache 选择使用）。正式发布前需用 `cargo deny` 或同类工具复核，并生成完整第三方声明。
+依赖版本由 `Cargo.lock` 锁定。2026-12-10（加入 Tauri 桌面端后）统计：506 个第三方 crate（含各平台条件依赖，实际编进 Windows 版的更少）。
+
+- 绝大多数为 MIT、Apache-2.0、BSD、ISC、Zlib、Unlicense、Unicode-3.0、CC0 或其组合。
+- 5 个为 **MPL-2.0**（`cssparser`、`cssparser-macros`、`dtoa-short`、`selectors`，经 Tauri 引入；`option-ext`，经 `dirs` 引入）。MPL 是文件级弱 copyleft：不修改这些 crate 就不影响本项目许可，但分发二进制时须告知其源码获取方式。
+- 2 个 `r-efi` 为 `MIT OR Apache-2.0 OR LGPL-2.1-or-later`，按 MIT/Apache 使用（仅 UEFI 目标）。
+
+正式发布前需用 `cargo deny` 或同类工具复核，并生成完整第三方声明随安装包分发。
+
+## 前端与扩展
+
+- 桌面端界面（`apps/desktop/ui`）与浏览器扩展（`extensions/music-island`）没有第三方运行时依赖，全部为本项目代码。
+- 测试依赖 Playwright 1.63.0（Apache-2.0，仅 `extensions/test` 开发用，不随产品分发）。
+- 图标（`apps/desktop/icons`）为本项目用脚本生成的简单图形，未使用第三方素材。

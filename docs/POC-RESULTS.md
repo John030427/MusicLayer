@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 更新日期 | 2026-12-10 |
-| 结论 | 自动化测试：101/101 PASS（Linux 及 CI `windows-latest`）。Windows 11 真机（Chrome）：**WNP 侧 Phase 0 Gate 未通过（FAIL）**——Origin、连接、状态读取、能力矩阵、刷新恢复、端口冲突、GSMTC 单会话假设均验证通过；但存在 **2 个阻塞性问题**：① WebNowPlaying `v3.1.0` 对 Apple Music Web 的 4 类控制命令全部失效（T02 20/20，成功率 0%）；② 同时打开 YouTube 时封面帧超 2 MiB 触发 `oversized_messages`，导致每秒断连重连死循环。Edge 列、R10/R15/R16/R18/R19 与 U01–U05 为 `NOT RUN`。 |
+| 结论 | **2026-12-10 更新**：WebNowPlaying 不再作为默认数据源，改用自有扩展（ADR-006），并已实现桌面端灵动岛/托盘/快捷键（ADR-007）。两者只在 Linux + 模拟页面上自动化测试通过（§8），**Windows 真机尚未验证**。以下为此前 WNP 真机结论。<br>自动化测试：101/101 PASS（Linux 及 CI `windows-latest`）。Windows 11 真机（Chrome）：**WNP 侧 Phase 0 Gate 未通过（FAIL）**——Origin、连接、状态读取、能力矩阵、刷新恢复、端口冲突、GSMTC 单会话假设均验证通过；但存在 **2 个阻塞性问题**：① WebNowPlaying `v3.1.0` 对 Apple Music Web 的 4 类控制命令全部失效（T02 20/20，成功率 0%）；② 同时打开 YouTube 时封面帧超 2 MiB 触发 `oversized_messages`，导致每秒断连重连死循环。Edge 列、R10/R15/R16/R18/R19 与 U01–U05 为 `NOT RUN`。 |
 
 ## 1. 本次运行环境
 
@@ -86,6 +86,8 @@
 
 ## 6. 下一步
 
+> 2026-12-10：第 1、2 项已处理——改用自有扩展（[ADR-006](adr/ADR-006-own-extension.md)），adapter 改为丢弃超限封面、不断开连接。第 3 项改为用 `music-island.exe` 按 [PHASE0-RUNBOOK §8](PHASE0-RUNBOOK.md) 执行。
+
 1. **回到 ADR-001 重新评估接入方案**（当前 Gate 未通过，不得进入 Phase 1）：针对 WebNowPlaying `v3.1.0` 对 Apple Music 控制全失效及 MV3 稳定性问题，评估：① 向 WNP 上游提交修复 / 核查新版扩展；或 ② 自建最小权限专用浏览器扩展（直接正确调用 `MusicKit.getInstance().pause()` 等并按需只传目标源封面）。
 2. 修复 `crates/mi-wnp` 收到超大封面帧（>2 MiB）时直接断开整条连接导致重连死循环的问题，并补充回归测试。
 3. 在具备 Rust/MSVC 的 Windows 11 环境中补跑 Edge 列、R15/R16、R19（如安装官方应用）及 PH0-08（U01–U05）。
@@ -101,3 +103,32 @@ Windows 11 + Chromium 149 隔离配置，使用本机 Chrome 已安装的官方 
 | 隔离副本保留 MusicKit 实例的方法调用上下文 | 4/4 | 2/2 | 2/2 | [探针报告](poc-evidence/musiclayer-wnp-binding-check-2026-12-10.json) |
 
 两组均成功连接并读取播放状态。对照结果支持 §5 的根因判断。成功结果来自单独修改过调用方式的测试副本，仅覆盖公开试听的四项操作。实际使用选择 [MusicIsland 浏览器悬浮窗](../extensions/music-island/README.md)。
+
+## 8. 自有扩展与桌面端：自动化测试（2026-12-10）
+
+环境：Linux x86_64 开发容器（rustc 1.97.0、Node 22、Playwright 1.63.0 自带 Chromium、Xvfb 1920×1080）。**页面为测试用模拟 Apple Music 页面**（`extensions/test/fixtures/apple-music-mock.html`），不是 Apple 的网页；以下结果不代表真机。
+
+| 套件 | 数量 | 结果 | 覆盖 |
+|---|---|---|---|
+| Rust：mi-core | 60 | PASS | 原有 58 个 + 旧配置文件补默认快捷键/灵动岛设置、解绑的快捷键保持解绑 |
+| Rust：mi-wnp | 17 | PASS | 同前 |
+| Rust：mi-devtools 端到端 | 25 | PASS | 原有 24 个 + 超限封面只丢弃、连接保持、之后的正常封面照常接收 |
+| Rust：mi-probe | 2 | PASS | 同前 |
+| Rust：mi-desktop（桌面端） | 15 | PASS | 灵动岛模式优先级（全屏、空闲、固定、细条）、尺寸与位置（含 150% 缩放、过小工作区）、快捷键解析（非法键、缺修饰键、重复）、View 状态映射（真实 Engine） |
+| 扩展单元测试（`npm test`） | 8 | PASS | rev3 编码/解码、空值、转义、页面数据校验 |
+| 扩展 e2e：连接器 | 1 | PASS | 真实扩展 + 真实 `mi-probe auto`：10 条命令全部“已确认”；只上报 Apple Music 页，另一网站上的同款页面 0 次调用；封面按 512px 请求且被接收、0 次超限；adapter 重启后扩展自动重连，弹窗显示已连接，再 4 条命令确认 |
+| 扩展 e2e：桌面端 | 1 | PASS | 真实 `music-island` + 真实扩展 + Xvfb：灵动岛 240×42 位于顶部正中；悬停展开 360×152，离开收回；`Ctrl+Alt+Shift+Space` 暂停、`Ctrl+Alt+Shift+PageDown` 下一首（X11 真实按键）；点击岛上播放键恢复播放；关闭标签页后显示“无来源” |
+| Windows 交叉检查 | — | PASS | `cargo clippy -p mi-desktop --target x86_64-pc-windows-msvc -- -D warnings`（只做类型检查，未运行） |
+
+反向验证（确认测试能抓到问题）：
+
+- 把扩展页面脚本改回“方法脱离实例调用”（WNP 3.1.0 的写法），连接器 e2e 失败，命令结果 `provider_failed`。
+- 在测试配置里解绑播放/暂停快捷键，桌面端 e2e 失败（等不到暂停）。
+
+开发中发现并修复：
+
+- 新曲目封面与上一首字节相同时，灵动岛封面消失（隐藏图片时未清除缓存的哈希）。
+- Linux 上 GTK 把灵动岛窗口撑到约 200px 高（见 ADR-007 §后果）。
+
+**未运行**（须 Windows 真机，见 [PHASE0-RUNBOOK §8](PHASE0-RUNBOOK.md)）：真实 Apple Music 页面、Edge、登录后订阅播放、MV3 后台空闲保活（R16）、重开浏览器后自动重连（R14）、真实 YouTube 页并存（R11）、U01–U05、最大化细条、托盘、开机启动、单实例。
+

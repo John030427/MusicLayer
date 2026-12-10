@@ -41,18 +41,106 @@ impl SourceConfig {
     }
 }
 
+/// Global hotkeys (PRD §5). Accelerator strings such as `Ctrl+Alt+Shift+Space`; `None` = not bound.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HotkeyConfig {
+    pub toggle_play_pause: Option<String>,
+    pub previous: Option<String>,
+    pub next: Option<String>,
+    pub toggle_island: Option<String>,
+}
+
+impl Default for HotkeyConfig {
+    fn default() -> Self {
+        HotkeyConfig {
+            toggle_play_pause: Some("Ctrl+Alt+Shift+Space".into()),
+            previous: Some("Ctrl+Alt+Shift+PageUp".into()),
+            next: Some("Ctrl+Alt+Shift+PageDown".into()),
+            toggle_island: None,
+        }
+    }
+}
+
+/// What the island shows when there is nothing to control (PRD §4.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IdleBehavior {
+    /// A short connection hint ("waiting for Apple Music").
+    Hint,
+    Hide,
+}
+
+/// Island window (PRD F06, F20, §4.1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct IslandConfig {
+    pub enabled: bool,
+    pub hover_expand: bool,
+    pub hover_expand_ms: u32,
+    pub hover_collapse_ms: u32,
+    /// Shrink to a thin handle while a maximized window is in the foreground on the same screen.
+    pub handle_over_maximized: bool,
+    pub handle_hover_ms: u32,
+    /// Hide while the foreground window is fullscreen (F20).
+    pub hide_in_fullscreen: bool,
+    pub when_idle: IdleBehavior,
+    /// Monitor name as reported by the OS; `None` = primary. Falls back to primary when missing.
+    pub monitor: Option<String>,
+    /// Gap between the top of the work area and the island, in DIP.
+    pub top_margin: u32,
+}
+
+impl Default for IslandConfig {
+    fn default() -> Self {
+        IslandConfig {
+            enabled: true,
+            hover_expand: true,
+            hover_expand_ms: 180,
+            hover_collapse_ms: 450,
+            handle_over_maximized: true,
+            handle_hover_ms: 400,
+            hide_in_fullscreen: true,
+            when_idle: IdleBehavior::Hint,
+            monitor: None,
+            top_margin: 6,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
     pub schema_version: u32,
     pub adapter: AdapterConfig,
     pub source: SourceConfig,
+    pub hotkeys: HotkeyConfig,
+    pub island: IslandConfig,
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
-        AppConfig { schema_version: SCHEMA_VERSION, adapter: AdapterConfig::default(), source: SourceConfig::default() }
+        AppConfig {
+            schema_version: SCHEMA_VERSION,
+            adapter: AdapterConfig::default(),
+            source: SourceConfig::default(),
+            hotkeys: HotkeyConfig::default(),
+            island: IslandConfig::default(),
+        }
     }
+}
+
+/// `%APPDATA%\MusicIsland\config.json` on Windows, else `$XDG_CONFIG_HOME/music-island/config.json`
+/// or `~/.config/music-island/config.json`. Shared by the desktop app and mi-probe.
+pub fn default_path() -> PathBuf {
+    if let Some(appdata) = std::env::var_os("APPDATA") {
+        return PathBuf::from(appdata).join("MusicIsland").join("config.json");
+    }
+    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+        return PathBuf::from(xdg).join("music-island").join("config.json");
+    }
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).unwrap_or_default();
+    PathBuf::from(home).join(".config").join("music-island").join("config.json")
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -175,6 +263,30 @@ mod tests {
         assert_eq!(loaded, cfg);
         // No temp files left behind.
         assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn files_from_before_hotkeys_and_island_get_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        fs::write(&path, br#"{"schema_version":1,"adapter":{"port":7400}}"#).unwrap();
+        let (cfg, outcome) = load(&path).unwrap();
+        assert_eq!(outcome, LoadOutcome::Loaded);
+        assert_eq!(cfg.adapter.port, 7400);
+        assert_eq!(cfg.hotkeys, HotkeyConfig::default());
+        assert_eq!(cfg.island, IslandConfig::default());
+        assert_eq!(cfg.hotkeys.toggle_play_pause.as_deref(), Some("Ctrl+Alt+Shift+Space"));
+        assert_eq!(cfg.hotkeys.toggle_island, None, "PRD §5: unbound by default");
+    }
+
+    #[test]
+    fn an_unbound_hotkey_stays_unbound() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        let mut cfg = AppConfig::default();
+        cfg.hotkeys.next = None;
+        save(&path, &cfg).unwrap();
+        assert_eq!(load(&path).unwrap().0.hotkeys.next, None);
     }
 
     #[test]

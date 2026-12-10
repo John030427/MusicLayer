@@ -1,5 +1,28 @@
 # 文档变更记录
 
+## v0.3（2026-12-10）：自有扩展与桌面应用
+
+来源：Windows 11 Chrome 真机结果（WNP 3.1.0 控制 0/20、YouTube 封面断线循环、MV3 后台不自动重连）与用户决定“自己做插件，并实现灵动岛等原产品”。
+
+| 变更 | 说明 | 位置 |
+|---|---|---|
+| 自有浏览器扩展连接器 | 取代 WebNowPlaying：MusicKit 方法在实例上调用；只上报 Apple Music；封面 512px；20s 保活、alarms 与启动时重连；固定扩展 ID 加入默认白名单 | `extensions/music-island/connector`；[ADR-006](adr/ADR-006-own-extension.md) |
+| adapter：超限封面只丢弃 | 不再断开整条连接（真机 R11 死循环）；新增诊断计数 `oversized_covers`、`accepted_covers` | `mi-wnp` server；WNP-PROTOCOL §5 |
+| 桌面应用 `music-island` | Tauri 2：灵动岛（折叠/展开/固定/细条/全屏隐藏）、托盘、3 个全局快捷键、设置页、单实例、开机启动（默认关） | `apps/desktop`；[ADR-007](adr/ADR-007-desktop-shell.md) |
+| 配置 | `AppConfig` 增加 `hotkeys`、`island`；旧文件读取时补默认值，schema 仍为 1；配置路径统一为 `mi_core::config::default_path` | `mi-core` config |
+| 顺序调整 | 真机门槛通过前先实现 v0.1.0 界面（用户决定）；界面在门槛通过前不发布 | ROADMAP 文首 |
+| CI | Windows 产出 `music-island.exe`；新增 `extension` 任务（单元测试 + Playwright e2e，含真实桌面应用与真实按键） | `.github/workflows/ci.yml` |
+| 文档 | ADR-004 标题更正；新增 ADR-006、ADR-007；ARCHITECTURE §2/§3/§8；POC-RESULTS §8；PHASE0-RUNBOOK §8；NOTICE（Tauri 依赖许可，含 5 个 MPL-2.0） | 各文件 |
+
+开发中发现并修复：
+
+| 问题 | 修复 |
+|---|---|
+| 新曲目封面与上一首字节相同时，灵动岛封面消失 | 隐藏图片时清除缓存的哈希 |
+| Linux 上 GTK 把灵动岛窗口锁在约 200px 高 | Linux 版窗口设为可调整大小并设最小尺寸 |
+| 无曲目时灵动岛仍显示播放动画 | 无曲目时隐藏 |
+| 设置页显示内部原因代码 `waiting_for_extension` | 改为中文说明或不显示 |
+
 ## v0.2（2026-12-10）
 
 来源：对 v0.1 文档的评审（结合 PRD）+ WNP 官方库与扩展源码核实（RESEARCH §8）。

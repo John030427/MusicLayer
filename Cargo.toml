@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/mi-core", "crates/mi-wnp", "crates/mi-probe", "crates/mi-devtools"]
+members = ["crates/mi-core", "crates/mi-wnp", "crates/mi-probe", "crates/mi-devtools", "apps/desktop"]
 
 [workspace.package]
 version = "0.0.1"

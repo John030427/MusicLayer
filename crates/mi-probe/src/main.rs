@@ -71,14 +71,7 @@ enum Mode {
 }
 
 fn default_config_path() -> PathBuf {
-    if let Some(appdata) = std::env::var_os("APPDATA") {
-        return PathBuf::from(appdata).join("MusicIsland").join("config.json");
-    }
-    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
-        return PathBuf::from(xdg).join("music-island").join("config.json");
-    }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).unwrap_or_default();
-    PathBuf::from(home).join(".config").join("music-island").join("config.json")
+    config::default_path()
 }
 
 struct App {

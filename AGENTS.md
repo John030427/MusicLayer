@@ -3,9 +3,9 @@
 本文件适用于 Codex、Claude Code、Antigravity 等编码工具。
 
 1. 先读 README、docs/RESEARCH.md、docs/PRD.md、docs/ARCHITECTURE.md、docs/ROADMAP.md、docs/adr/、docs/WNP-PROTOCOL.md、docs/POC-RESULTS.md。文档优先级：明确用户指令 > PRD 验收与安全约束 > 技术提案；冲突写 ADR，不擅自扩范围。
-2. 当前处于 Phase 0：Rust 核心、WNP 适配器和验证工具已实现并通过自动化测试，Windows 真机验证未执行（见 docs/POC-RESULTS.md）。真机验证通过前不进入 Phase 1，不搭建完整 UI，不虚构实测，不将 mock 当作真实数据。若环境非 Windows 或未登录官方网页，只做可自动化测试的部分，并清楚标记真机验证未完成。
+2. 当前状态：Rust 核心、adapter、自有浏览器扩展（ADR-006）和桌面应用（灵动岛、托盘、快捷键，ADR-007）已实现并通过 Linux 自动化测试；Windows 真机验证未完成（见 docs/POC-RESULTS.md）。2026-12-10 用户决定界面与真机验证并行开发，但 Phase 0 Gate 通过前不发布。不虚构实测，不将 mock 当作真实数据。若环境非 Windows 或未登录官方网页，只做可自动化测试的部分，并清楚标记真机验证未完成。
 3. 不重新实现 Apple Music 音频播放、下载、DRM、账号或支付；不读取凭据、Cookie、令牌。不调用未经许可的歌词抓取接口。
-4. WNP 接入已由 ADR-001 决定：Rust 原生实现 rev3 协议（crates/mi-wnp），以官方库与扩展源码为规范，记录在 docs/WNP-PROTOCOL.md。协议有变化时先核实源码并更新该文档与 ADR。GSMTC 不作 MVP 的控制降级，不误控其他来源。不要臆造 WNP 协议字段。
+4. 桌面端由 ADR-001 决定：Rust 原生实现 WNP rev3 协议（crates/mi-wnp），以官方库与扩展源码为规范，记录在 docs/WNP-PROTOCOL.md；浏览器端由 ADR-006 决定：自有扩展（extensions/music-island）说同一协议，WebNowPlaying 扩展仅作备选。协议有变化时先核实源码并更新该文档与 ADR。GSMTC 不作 MVP 的控制降级，不误控其他来源。不要臆造 WNP 协议字段。
 5. 真实源状态为唯一真相。命令需 ID、来源和 generation；不支持、断开、超时均明确处理；扩展回执只代表“已接受”，确认要看状态变化（PRD §4.5）。Mock 只能在开发/测试环境使用，只放在 crates/mi-devtools，正式 crate 不得依赖它。
 6. 任何第三方源码复用须记录仓库、commit、文件、许可、修改及 NOTICE；未审计不得直接复制。Cider 1/2 不直接复用源码。
 7. 依赖版本锁定，最小权限，所有本地通信默认 loopback。记录安全风险；不要求关闭系统安全组件。

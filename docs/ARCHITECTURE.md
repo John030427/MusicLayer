@@ -25,7 +25,8 @@ flowchart TB
 ## 2. 技术栈与边界
 
 - **Phase 0**：纯 Rust workspace，不引入 Tauri。`tokio` + `tokio-tungstenite` 实现 WNP 服务端；`serde` 做配置与报告。依赖版本由 `Cargo.lock` 锁定。
-- **Phase 0.5 / 1**：Tauri 2（多窗口、托盘、全局快捷键、IPC），React + TypeScript + Vite 做 UI；Zustand 只作窗口内视图缓存，Rust `Engine` 是跨窗口唯一真相源。
+- **Phase 0.5 / 1**：Tauri 2（多窗口、托盘、全局快捷键、IPC）。UI 为纯 HTML/CSS/JS，无构建步骤（原计划 React + Vite，改动理由见 [ADR-007](adr/ADR-007-desktop-shell.md)）。Rust `Engine` 是跨窗口唯一真相源，窗口只渲染 `View`。
+- **浏览器扩展**：自有 MV3 扩展（[ADR-006](adr/ADR-006-own-extension.md)）说 WNP rev3 协议，WebNowPlaying 扩展仍可作为备选来源。
 - **WNP 接入**：采用 Rust 原生实现 rev3 协议（[ADR-001](adr/ADR-001-wnp-integration.md)），以官方 C 库和扩展源码为规范，不复制代码，引用记录见 [NOTICE](../NOTICE.md)。协议细节见 [WNP-PROTOCOL](WNP-PROTOCOL.md)。
 - **测试**：Rust 单元测试 + 使用模拟扩展的集成测试；模拟扩展只存在于 `mi-devtools`（不随产品发布）；Windows 真机 smoke 见 [PHASE0-RUNBOOK](PHASE0-RUNBOOK.md)。
 
@@ -39,9 +40,14 @@ music-island/
     mi-wnp/                    # WNP rev3 协议解析/编码、WebSocket 服务端、安全限制
     mi-probe/                  # Phase 0 真机验证 CLI（交互控制、自动回合、能力矩阵报告）
     mi-devtools/               # 仅开发/测试：模拟 WNP 扩展 + 端到端集成测试
+  apps/desktop/                # Tauri 2 桌面应用 music-island（灵动岛、托盘、快捷键、设置）
+    src/                       # island.rs 模式规则、view.rs 视图、hotkeys.rs、platform/ Win32 窗口与前台检测
+    ui/                        # 灵动岛与设置页（纯 HTML/CSS/JS）
+  extensions/
+    music-island/              # 自有浏览器扩展：桌面端连接器 + 画中画悬浮窗
+    test/                      # 扩展单元测试与 Playwright e2e（模拟页面，仅测试）
   docs/                        # PRD、技术设计、ADR、协议、运行手册、POC 结果
-  .github/workflows/ci.yml     # Linux + Windows：fmt / clippy / test
-  # Phase 1 起新增：src/（React UI）、src-tauri/（Tauri 壳，依赖 mi-core / mi-wnp）
+  .github/workflows/ci.yml     # rust（Linux + Windows，Windows 上传 exe）与 extension（e2e）两个任务
 ```
 
 ## 4. 领域模型（内部契约，代码见 `crates/mi-core/src/model.rs`）
@@ -127,8 +133,10 @@ struct AppSnapshot {
 
 | ADR | 主题 | 状态 |
 |---|---|---|
-| [ADR-001](adr/ADR-001-wnp-integration.md) | WNP 接入：C FFI / helper / Rust 原生 | 已提议：Rust 原生实现 rev3，待真机验证后定稿 |
+| [ADR-001](adr/ADR-001-wnp-integration.md) | WNP 接入：C FFI / helper / Rust 原生 | Rust 原生实现 rev3；Chrome 真机 Origin 已核实。WNP 扩展控制失败，数据源改由 ADR-006 承担 |
 | ADR-002 | Apple Music Windows 应用的识别与支持 | 待写（P1） |
-| ADR-003 | 连接安全：Origin 允许列表与残余风险 | 并入 ADR-001 §安全；真机核实 Origin 后定稿 |
-| ADR-004 | 多窗口事件一致性 | 已由 §5.1 watch 方案覆盖，Phase 1 接入 Tauri 时补 ADR |
+| ADR-003 | 连接安全：Origin 允许列表与残余风险 | 并入 ADR-001 §安全与 ADR-006 §安全 |
+| [ADR-004](adr/ADR-004-pip-prototype.md) | 浏览器画中画悬浮窗原型 | 已实现（Antigravity 提交，Windows Chrome 试听已测） |
 | ADR-005 | 许可证和第三方代码使用策略 | 待写；当前未复制第三方代码，见 NOTICE |
+| [ADR-006](adr/ADR-006-own-extension.md) | 自有浏览器扩展作为数据源 | 已实现，真机未验证 |
+| [ADR-007](adr/ADR-007-desktop-shell.md) | 桌面端外壳：Tauri 2 + 无构建前端，多窗口一致性 | 已实现，真机未验证 |

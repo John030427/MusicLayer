@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Island and settings windows: core events only. App commands are listed in main.rs.",
+  "windows": ["island", "settings"],
+  "permissions": ["core:default"]
+}

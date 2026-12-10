@@ -81,7 +81,9 @@ $mgr.GetSessions() | ForEach-Object { $_.SourceAppUserModelId }
 
 ## 6. UI 技术验证（PH0-08）
 
-需要最小 Tauri 原型，尚未实现（下一步任务）。验证项：
+> 2026-12-10：不再需要单独的 Tauri 原型，直接用桌面应用 `music-island.exe` 测，步骤见第 8 节（U01–U05）。
+
+验证项：
 
 1. 无边框置顶小窗：点击其中按钮后，原前台窗口（如 IDE）仍保持键盘焦点。
 2. 窗口在 240×42 与 360×152 之间切换尺寸时无明显闪烁；透明区域不拦截点击。
@@ -93,3 +95,58 @@ $mgr.GetSessions() | ForEach-Object { $_.SourceAppUserModelId }
 
 - 把 `*.json` 报告放到 `docs/poc-evidence/`（报告默认不含曲目信息；若加了 `--include-metadata`，提交前删掉 `metadata_samples`）。
 - 按 POC-RESULTS 的表格逐项填写 PASS / FAIL / NOT RUN，失败项附现象与日志。
+
+## 8. 自有扩展 + 桌面应用（`music-island.exe`）
+
+这一节取代第 0 节的 WebNowPlaying 安装步骤：WNP 3.1.0 在 Apple Music 上控制失败（第 7 节），改用本项目自己的扩展（[ADR-006](adr/ADR-006-own-extension.md)）。`mi-probe.exe` 仍可用来跑 T02 自动回合（第 2 节），但**它和桌面应用都监听 7391，不能同时运行**。
+
+### 8.0 准备
+
+1. 下载两个构建产物（GitHub 仓库 → Actions → 该分支最近一次成功的 `ci` 运行）：
+   - `music-island-windows-x64`：内含 `music-island.exe`（静态链接，未签名，首次运行可能出现 SmartScreen 提示）。Windows 任务日志的 `sha256` 步骤有校验值，用 `Get-FileHash music-island.exe` 核对。
+   - `music-island-extension`：浏览器扩展文件夹（也可以直接用仓库里的 `extensions/music-island`）。
+2. **先停用 WebNowPlaying 扩展**，或删掉它的 7391 自定义 adapter，否则两个扩展会同时上报同一个标签页。
+3. 在 Chrome（`chrome://extensions`）和 Edge（`edge://extensions`）里打开开发者模式 →「加载已解压的扩展程序」→ 选含 `manifest.json` 的文件夹。记录扩展 ID，应为 `kcoejfcmhdjaogmgecodpfdcmojmmplp`。
+4. 运行 `music-island.exe`。它没有主窗口：屏幕顶部正中出现灵动岛，任务栏通知区出现托盘图标。
+5. 打开 <https://music.apple.com>，自己登录（或用公开试听），播放一张有多首歌的专辑。
+
+记录到 POC-RESULTS：exe 来源（CI run 编号与 SHA256）、Windows 版本、浏览器版本、显示器与缩放。release 版没有控制台输出：排查问题时用 托盘 → 设置… →「复制诊断信息」，诊断不含曲目信息。
+
+### 8.1 连接与控制
+
+| 编号 | 步骤 | 通过标准 |
+|---|---|---|
+| E01 | 点浏览器工具栏的 MusicIsland 扩展图标 | 显示“已连接桌面端（127.0.0.1:7391）”，上报标签页 1 |
+| E02 | 看灵动岛（鼠标不要放上去） | 封面、歌名、艺人与网页一致；进度条走动 |
+| E03 | 鼠标移到灵动岛上 | 约 0.2 秒后展开；移开约 0.5 秒后收回 |
+| E04 | 展开后点 ⏯ / ⏭ / ⏮，点进度条中间 | 网页随之暂停/播放/切歌/跳转，岛上状态随之更新；不出现“结果未知”或“网页未执行该操作” |
+| E05 | 先点进记事本打字，再按 `Ctrl+Alt+Shift+Space`、`Ctrl+Alt+Shift+PageDown`、`Ctrl+Alt+Shift+PageUp` | 网页暂停/下一首/上一首；记事本里**没有**多出字符，焦点仍在记事本 |
+| E06 | 浏览器最小化后重复 E05 | 同上（R18） |
+| E07 | 再开一个 Apple Music 标签页，两个都暂停 | 岛上提示选择来源；在岛上或设置页选一个后，命令只作用于它（T03） |
+| E08 | 打开 YouTube 播放视频，同时操作 Apple Music | YouTube 不受影响；扩展弹窗的标签页数不包含 YouTube；连接不断开（R11） |
+| E09 | 刷新 Apple Music 网页 | 几秒内恢复显示和控制（R13） |
+| E10 | 关闭 Apple Music 标签页 | 岛上显示“没有 Apple Music 标签页”；按快捷键提示“没有可控制的 Apple Music” |
+| E11 | 不碰浏览器放置 10 分钟以上（音乐暂停），再按快捷键 | 仍能控制；扩展弹窗仍为“已连接”（R16，MV3 后台保活） |
+| E12 | 完全退出浏览器再打开 Apple Music，不手动重载扩展 | 1 分钟内自动重连（R14） |
+| E13 | 退出 music-island 再启动 | 扩展在 15 秒内自动重连 |
+| E14 | 先用 `mi-probe.exe run` 占住 7391，再启动 music-island | 岛上显示“无法连接浏览器”（端口无法监听）；关掉 mi-probe 后在设置页点“重试”恢复（T06） |
+| E15 | 在 Edge 上重复 E01–E05 | 同上 |
+| E16 | 关闭 music-island 后运行 `mi-probe.exe --report t02-own.json auto --rounds 5 --yes` | 20 条命令全部“已确认”（T02，自有扩展） |
+
+### 8.2 窗口行为（PH0-08）
+
+| 编号 | 步骤 | 通过标准 |
+|---|---|---|
+| U01 | 在记事本里打字时，点灵动岛上的按钮，然后继续打字 | 字符仍进入记事本，记事本标题栏保持激活色。若焦点被抢走后又回来，记 FAIL 并注明“闪一下” |
+| U02 | 反复悬停/移开，观察展开收起；点圆角外侧紧贴的位置 | 无明显闪烁、黑框或残影；记录圆角外是否能点到下面的窗口 |
+| U03 | 双屏且缩放不同时：设置 → 灵动岛 → 显示器选副屏；再拔掉副屏 | 岛移到副屏顶部正中、大小正确；拔屏后回到主屏。只有一块屏标 NOT RUN |
+| U04 | 打开设置页（共 2 个窗口）：任务管理器 →“详细信息”，合计 `music-island.exe` 和它的 `msedgewebview2.exe` 子进程内存 | 记录数字，对照 PRD §6 的 ≤200MB |
+| U05 | 浏览器全屏播放视频（F11 或视频全屏），再退出全屏 | 全屏时岛隐藏；退出后 0.5 秒内恢复 |
+| U06 | 把任意窗口最大化 | 岛收成顶部细条；鼠标停在细条上约 0.4 秒后临时展开；点击后固定 |
+| U07 | 托盘图标：左键；右键菜单各项 | 左键显示/隐藏岛；菜单的播放控制、设置、退出可用；退出后 7391 端口释放 |
+| U08 | music-island 运行时再双击一次 exe | 不开第二个进程，只打开设置页 |
+| U09 | 设置 → 快捷键：点“下一首”的录制框，按 `Ctrl+Alt+Shift+→` 并保存；再改成已被别的程序占用的组合 | 新组合生效；被占用时提示失败并保留原组合 |
+| U10 | 设置 → 开机时启动：打开，重启电脑 | 登录后自动运行；关闭后不再自动运行 |
+
+记录方式同第 7 节。每项写 PASS / FAIL / NOT RUN 和现象；失败过就是 FAIL，重试次数也写上。
+

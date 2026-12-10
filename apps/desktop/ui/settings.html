@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>MusicIsland 设置</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<header>
+  <h1>MusicIsland 设置</h1>
+  <p id="config-note" class="note warn" hidden></p>
+</header>
+
+<section aria-labelledby="h-conn">
+  <h2 id="h-conn">连接</h2>
+  <dl class="kv">
+    <dt>状态</dt><dd><span class="dot" id="conn-dot"></span><span id="conn-state">…</span></dd>
+    <dt>本机端口</dt><dd id="conn-port">…</dd>
+    <dt>扩展连接数</dt><dd id="conn-clients">…</dd>
+    <dt>当前来源</dt><dd id="conn-source">…</dd>
+  </dl>
+  <div id="choose" class="choose" hidden>
+    <p>检测到多个 Apple Music 标签页，选择要控制的那个（会记住浏览器，下次优先）：</p>
+    <div id="choose-list" class="row"></div>
+  </div>
+  <div class="row">
+    <button id="retry" hidden>重试监听端口</button>
+    <button id="copy-diag">复制诊断信息</button>
+    <span id="copy-result" class="muted" role="status"></span>
+  </div>
+  <details>
+    <summary>安装浏览器扩展</summary>
+    <ol>
+      <li>在 Chrome 打开 <code>chrome://extensions</code>，或在 Edge 打开 <code>edge://extensions</code>，打开「开发者模式」。</li>
+      <li>点击「加载已解压的扩展程序」，选择仓库中的 <code>extensions/music-island</code> 文件夹（或 CI 构建产物 <code>music-island-extension</code> 解压后的文件夹）。</li>
+      <li>打开或刷新 <code>music.apple.com</code>。扩展默认连接端口 7391；改了端口时，在扩展图标的弹窗里同步修改。</li>
+    </ol>
+    <p class="muted">已允许的扩展来源：<span id="origins"></span></p>
+  </details>
+</section>
+
+<section aria-labelledby="h-keys">
+  <h2 id="h-keys">全局快捷键</h2>
+  <p class="muted">点击输入框后按下组合键录入；按 Backspace 清除（不绑定）。注册成功只代表没有与其他程序的全局快捷键冲突，不代表与应用内快捷键无冲突。</p>
+  <table class="keys">
+    <tbody id="keys"></tbody>
+  </table>
+  <div class="row"><button id="keys-default" type="button">恢复默认快捷键</button></div>
+</section>
+
+<section aria-labelledby="h-island">
+  <h2 id="h-island">灵动岛</h2>
+  <label class="check"><input type="checkbox" id="island-enabled"> 显示灵动岛</label>
+  <label class="check"><input type="checkbox" id="hover-expand"> 鼠标悬停时展开</label>
+  <label class="check"><input type="checkbox" id="handle-max"> 最大化窗口在前台时收为细条（悬停后展开）</label>
+  <label class="check"><input type="checkbox" id="hide-full"> 全屏窗口（视频、游戏）在前台时自动隐藏</label>
+  <div class="field">
+    <label for="when-idle">没有可控制的音乐时</label>
+    <select id="when-idle">
+      <option value="hint">显示连接提示</option>
+      <option value="hide">隐藏</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="monitor">显示器</label>
+    <select id="monitor"><option value="">主显示器</option></select>
+  </div>
+  <div class="field">
+    <label for="top-margin">离屏幕顶部（DIP）</label>
+    <input type="number" id="top-margin" min="0" max="200">
+  </div>
+</section>
+
+<section aria-labelledby="h-general">
+  <h2 id="h-general">通用</h2>
+  <label class="check"><input type="checkbox" id="autostart"> 开机时启动（默认关闭）</label>
+  <div class="field">
+    <label for="port">本机端口</label>
+    <input type="number" id="port" min="1024" max="65535">
+    <span class="muted">修改后重启应用生效，并在浏览器扩展中同步修改。</span>
+  </div>
+  <p class="muted">配置文件：<code id="config-path"></code> · 版本 <span id="version"></span><br>
+  不读取 Apple 账号或 Cookie，不保存听歌记录，不联网上传数据。</p>
+</section>
+
+<footer>
+  <span id="save-result" role="status"></span>
+  <button id="quit" class="danger" type="button">退出 MusicIsland</button>
+  <button id="save" class="primary" type="button">保存</button>
+</footer>
+<script src="settings.js"></script>
+</body>
+</html>

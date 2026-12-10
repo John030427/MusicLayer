@@ -95,9 +95,20 @@
 |---|---|---|
 | 监听 | 127.0.0.1 | 127.0.0.1 |
 | Origin | 不检查 | 允许列表，缺失即拒绝 |
-| 消息大小 | 无上限 | 文本 64 KiB，二进制 2 MiB（须为 PNG） |
+| 消息大小 | 无上限 | 文本 64 KiB（超出关闭连接）；封面 2 MiB 且须为 PNG，超出**只丢弃该封面、不断开**（真机 R11）；单帧硬上限 16 MiB（超出关闭） |
 | 连接数 | 64 | 8 |
 | 速率 | 无 | 每连接每秒 300 条，超出关闭 |
 | 心跳 | 有 ping | 5s ping；15s 无 pong 标记 degraded；30s 关闭 |
 | 桌面播放器 | Windows/Linux/macOS 原生 | 不实现（只记录扩展发来的开关） |
 | legacy/rev1/rev2 | rev3 | 仅 rev3 |
+
+## 6. 自有扩展的用法（[ADR-006](adr/ADR-006-own-extension.md)）
+
+`extensions/music-island/connector` 按本文实现扩展一侧，另有几点约定：
+
+- 每个 Apple Music 标签页一个 player；页面 URL 以外的网站不上报。
+- 连上后每 20 秒发一次 `4 0`（“不使用桌面播放器”，adapter 只记录不处理）。作用是让 Chrome 116+ 重置 MV3 service worker 的空闲计时；adapter 收到任何消息都视为连接存活。
+- 封面：只从 `*.mzstatic.com` 下载，按 512×512 请求，缩放后编码为 PNG，超过 1.5 MB 不发。
+- 命令结果（`3 <eventId> <1|2>`）在页面执行完毕后才发；5 秒内页面没回应则发失败。
+- 握手时的 `ADAPTER_VERSION` 不参与兼容判断；`WNPLIB_REVISION` 不是 3 时扩展断开并显示“桌面端版本不兼容”。
+
