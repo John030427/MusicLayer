@@ -1,0 +1,49 @@
+# 文档变更记录
+
+## v0.2（2026-12-10）
+
+来源：对 v0.1 文档的评审（结合 PRD）+ WNP 官方库与扩展源码核实（RESEARCH §8）。
+
+| # | 评审问题 | 修改 | 位置 |
+|---|---|---|---|
+| 1 | 默认快捷键与 JetBrains / VS Code 冲突，`RegisterHotKey` 无法发现 | 默认只启用 3 个 Ctrl+Alt+Shift 组合，其余不绑定；增加冲突清单测试 | PRD §5、F08、T07 |
+| 2 | 灵动岛与最大化窗口标题栏/标签栏重叠，全屏遮挡 | 新增顶部重叠策略；窗口尺寸随状态变化；新增 F20 全屏避让（P0）与 T12 | PRD §4.1、F06、F20 |
+| 3 | “不抢焦点”与“Esc / 键盘可访问”矛盾 | 默认不激活；经“聚焦灵动岛”快捷键后才支持键盘；技术验证放入 Phase 0 | PRD F06、§4.1、§6；ROADMAP PH0-08 |
+| 4 | GSMTC 降级无法保证“误控 0 次”；遗漏 Apple Music Windows 应用 | GSMTC 不作 MVP 控制降级；Windows 应用列为 P1 条件能力 | PRD §1.1；ARCHITECTURE §1；RESEARCH §1、§3、§4 |
+| 5 | 恢复“已选播放源”但不持久化来源 | 持久化选择规则而非 sourceId | PRD US-05、F02；ARCHITECTURE §5.2 |
+| 6 | 命令确认语义不完整 | ACK=accepted；逐命令确认条件；切换类命令解析为显式命令；单一进行中命令；超时与迟到确认 | PRD §4.5；ARCHITECTURE §5.3 |
+| 7 | 路线图编号与优先级撞名；F13 阶段不一致 | 改用 `PH<阶段>-<序号>`，新增功能→阶段对照表 | ROADMAP §0 |
+| 8 | 连接方向写反；“固定兼容版本”做不到 | 本应用是服务端，不主动重连；用协议修订号判断兼容 | PRD §4.4、F11；ARCHITECTURE §1、§5.4；RESEARCH §6 |
+| 9 | 状态机缺转移 | 补全转移和“事件→状态”对照表 | PRD §4.4 |
+| 10 | 先取快照再订阅有竞态；generation 不可跨源比较 | watch 通道；generation 全局单调 | ARCHITECTURE §5.1 |
+| 11 | 领域模型混用 Capability 与命令；mock 在正式类型中 | 拆分 CommandKind / WireCommand；mock 只在 mi-devtools | ARCHITECTURE §4 |
+| 12 | 远程封面与 CSP 冲突 | 扩展发送 PNG 二进制，UI 走本地协议 | ARCHITECTURE §6 |
+| 13 | 多屏位置存全局逻辑坐标不可靠 | 显示器特征 + 锚点 + 相对偏移 | ARCHITECTURE §5.5；PRD §4.2 |
+| 14 | “目标源”定义有歧义；缺两个 Apple Music 标签页用例 | 新增目标源定义；T03 增加用例 | PRD §1.1、T03 |
+| 15 | MVP 范围过大 | 拆为 v0.1.0（托盘+快捷键+灵动岛）与 v0.2.0（+悬浮窗）；新增 Phase 0.5 | PRD §8；ROADMAP |
+| 16 | Phase 0 不需要 Tauri；FFI/helper 之外缺原生实现选项 | ADR-001：Rust 原生实现 rev3 | ADR-001；ROADMAP PH0-01 |
+| 17 | 风险最高的窗口技术未进 Phase 0 | 新增 PH0-08 UI 技术验证 | ROADMAP |
+| 18 | 性能指标口径不清 | 内存含 WebView2；空闲 CPU 分两种场景 | PRD §6 |
+| 19 | 歌词无合规来源 | 明确“默认不排期” | PRD F14、US-06 |
+| — | 源码核实新增：收藏不可用、循环命令有扩展缺陷、上一首先 seek 到 0、C 库无 Origin 校验与消息上限 | 更新 F15、§4.5、ADR-001 | PRD；RESEARCH §8；ADR-001 |
+| — | 实现中发现：扩展逐条上报播放器，先到的会被自动选中 | 新增 1.5s 稳定窗口与“唯一正在播放”规则 | PRD F02；ARCHITECTURE §5.2 |
+
+## 代码评审修复（2026-12-10）
+
+对 Phase 0 代码自查后修复 9 处问题，测试从 95 个增至 101 个：
+
+| 问题 | 修复 | 位置 |
+|---|---|---|
+| 页面报告“已停止”（如队列播完）时播放/暂停快捷键被拒绝 | 停止视同暂停，切换解析为播放 | `mi-core` engine；PRD §4.5；ARCHITECTURE §5.3 |
+| 稳定窗口内用户自己暂停会让选择变成歧义 | 窗口内只在候选集合变化时重选 | `mi-core` engine；PRD F02；ARCHITECTURE §5.2 |
+| 连接关闭时发出的命令要等 3s 超时才报错 | 先注销连接再上报移除，命令立即失败 | `mi-wnp` server |
+| accept 出错时空转占满 CPU | 出错后退避 100ms | `mi-wnp` server |
+| 未完成握手的连接不受连接数上限约束 | 握手中的连接单独计数并限制 | `mi-wnp` server |
+| 心跳异常状态在收到普通消息时来回跳变 | 任何入站帧都视为存活 | `mi-wnp` server |
+| auto 模式两条命令间隔中按 Ctrl+C 无效 | 间隔等待也响应 Ctrl+C | `mi-probe` |
+| 汇总可能漏掉最后一条命令的最终结果 | 直接写入最终记录，并防止被乱序的中间记录覆盖 | `mi-probe` |
+| `select <序号>` 可能选中列表变化后的另一个来源 | 序号按最近一次 `sources` 的输出解析 | `mi-probe` |
+
+## v0.1（2026-12-10）
+
+初始规划文档：README、RESEARCH、PRD、ARCHITECTURE、ROADMAP、AGENTS。

@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/mi-core", "crates/mi-wnp", "crates/mi-probe", "crates/mi-devtools"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+rust-version = "1.82"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
