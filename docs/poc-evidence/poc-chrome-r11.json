@@ -1,0 +1,484 @@
+{
+  "tool": "mi-probe",
+  "version": "0.0.1",
+  "started_at_unix_ms": 1796882104316,
+  "os": "windows",
+  "arch": "x86_64",
+  "port": 7391,
+  "manual_fields": [
+    "Windows build",
+    "browser + version",
+    "WebNowPlaying extension version",
+    "real Apple Music Web or simulated extension"
+  ],
+  "connection_events": [
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "disconnected",
+        "reason": null,
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 1086,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 2685,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 5742,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 5984,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 9769,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 9983,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 13887,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 13999,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 14917,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 14993,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 15195,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 15742,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 15910,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 15984,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 16046,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 16737,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 16798,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 16977,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 17044,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 17747,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 17817,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 17982,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 18122,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 18745,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 18861,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 18978,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 19032,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 19751,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 19858,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 19979,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 20139,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 20742,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 20898,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 20986,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 21116,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 21738,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 21793,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 21992,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 22117,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 22736,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 22813,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 22976,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 23106,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 23742,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 23891,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 23982,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 24141,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 24744,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 24805,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 24984,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 25096,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 25741,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    }
+  ],
+  "sources_seen": [
+    {
+      "name": "Apple Music",
+      "browser": "Chrome",
+      "target": true,
+      "capabilities": [
+        "set_state",
+        "previous",
+        "next",
+        "seek",
+        "volume"
+      ]
+    },
+    {
+      "name": "",
+      "browser": "Chrome",
+      "target": false,
+      "capabilities": []
+    }
+  ],
+  "commands": [],
+  "summary": {},
+  "diagnostics": {
+    "local_addr": "127.0.0.1:7391",
+    "connections": [],
+    "accepted_total": 26,
+    "rejected_origins": {},
+    "refused_over_capacity": 0,
+    "handshake_failures": 0,
+    "parse_errors": 0,
+    "oversized_messages": 26,
+    "rate_limited": 0,
+    "invalid_covers": 0,
+    "unknown_players": 0,
+    "use_desktop_players": true
+  }
+}

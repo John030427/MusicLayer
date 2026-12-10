@@ -1,0 +1,122 @@
+{
+  "tool": "mi-probe",
+  "version": "0.0.1",
+  "started_at_unix_ms": 1796882432603,
+  "os": "windows",
+  "arch": "x86_64",
+  "port": 7391,
+  "manual_fields": [
+    "Windows build",
+    "browser + version",
+    "WebNowPlaying extension version",
+    "real Apple Music Web or simulated extension"
+  ],
+  "connection_events": [
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "disconnected",
+        "reason": null,
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 3899,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 224228,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    }
+  ],
+  "sources_seen": [
+    {
+      "name": "Apple Music",
+      "browser": "Chrome",
+      "target": true,
+      "capabilities": [
+        "set_state",
+        "previous",
+        "next",
+        "seek",
+        "volume"
+      ]
+    },
+    {
+      "name": "",
+      "browser": "Chrome",
+      "target": false,
+      "capabilities": []
+    }
+  ],
+  "commands": [
+    {
+      "t_ms": 9351,
+      "record": {
+        "request_id": 1,
+        "kind": {
+          "kind": "toggle_play_pause"
+        },
+        "wire": null,
+        "source": null,
+        "generation": 0,
+        "status": {
+          "status": "rejected",
+          "reason": "no_source"
+        },
+        "requested_at": 9351,
+        "accepted_at": null,
+        "finished_at": 9351,
+        "late_confirmed_at": null
+      },
+      "ack_ms": null,
+      "final_ms": 0
+    }
+  ],
+  "summary": {
+    "toggle_play_pause": {
+      "sent": 1,
+      "confirmed": 0,
+      "confirmed_noop": 0,
+      "failed": 0,
+      "timeout": 0,
+      "rejected": 1,
+      "late_confirmed": 0,
+      "success_rate": null,
+      "ack_p50_ms": null,
+      "ack_p95_ms": null,
+      "confirm_p50_ms": null,
+      "confirm_p95_ms": null
+    }
+  },
+  "diagnostics": {
+    "local_addr": "127.0.0.1:7391",
+    "connections": [],
+    "accepted_total": 1,
+    "rejected_origins": {},
+    "refused_over_capacity": 0,
+    "handshake_failures": 0,
+    "parse_errors": 0,
+    "oversized_messages": 0,
+    "rate_limited": 0,
+    "invalid_covers": 0,
+    "unknown_players": 0,
+    "use_desktop_players": true
+  }
+}

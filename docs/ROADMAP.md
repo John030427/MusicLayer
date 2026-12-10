@@ -22,10 +22,10 @@
 - [x] PH0-03 Rust 原生 WNP rev3 adapter：127.0.0.1 监听、Origin 允许列表、限额、心跳、封面、命令回执。
 - [x] PH0-04 mi-core：来源选择规则、命令确认语义、全局 generation/revision、watch 发布、配置原子写入。
 - [x] PH0-05 mi-probe 验证工具：交互控制、`auto` 自动回合（成功率与延迟分位数）、能力矩阵 JSON 报告。
-- [ ] PH0-06 **真机**：Edge/Chrome + 真实 Apple Music，读取状态与四项基础控制闭环，记录能力矩阵（NOT RUN）。
-- [ ] PH0-07 **真机**：多来源（Apple Music + 其他网页、两个 Apple Music 标签页）、刷新、关闭浏览器、睡眠恢复、端口冲突；核实扩展实际 Origin（NOT RUN）。
-- [ ] PH0-08 **真机 UI 技术验证**：Tauri/WebView2 非激活窗口、透明区域点击穿透、随状态调整尺寸、混合 DPI 定位、多窗口内存、前台全屏检测（NOT RUN）。
-- [ ] PH0-09 Apple Music Windows 应用可行性记录（是否出现在系统媒体会话、应用 ID、能力）（NOT RUN）。
+- [ ] PH0-06 **真机**：Edge/Chrome + 真实 Apple Music，读取状态与四项基础控制闭环，记录能力矩阵（**FAIL**：Chrome 状态与能力通过，但 WNP `v3.1.0` 四项控制 0/20 全败；Edge NOT RUN；见 [POC-RESULTS](POC-RESULTS.md)）。
+- [ ] PH0-07 **真机**：多来源（Apple Music + 其他网页、两个 Apple Music 标签页）、刷新、关闭浏览器、睡眠恢复、端口冲突；核实扩展实际 Origin（**FAIL**：Chrome 真实 Origin、刷新恢复、端口冲突已验证通过；但 R11 YouTube 封面超 2 MiB 导致断连死循环、R14 重开浏览器未自动重连；R15/R16 与 Edge NOT RUN）。
+- [ ] PH0-08 **真机 UI 技术验证**：Tauri/WebView2 非激活窗口、透明区域点击穿透、随状态调整尺寸、混合 DPI 定位、多窗口内存、前台全屏检测（NOT RUN：本机无编译工具）。
+- [ ] PH0-09 Apple Music Windows 应用可行性记录（是否出现在系统媒体会话、应用 ID、能力）（NOT RUN：本机未安装官方 Apple Music Windows 应用；已用 PS 5.1 核实 Chrome 双媒体标签页仅暴露 1 个 GSMTC 会话）。
 - [ ] PH0-10 完成 [POC-RESULTS](POC-RESULTS.md) 真机部分并定稿 ADR-001。
 
 Gate：真实 Apple Music 状态和四项基础控制闭环通过，来源准确、断线可知、Origin 校验在真机上生效、PH0-08 无阻断性问题。未通过则先修复或切换方案，不开始大规模 UI 建设。

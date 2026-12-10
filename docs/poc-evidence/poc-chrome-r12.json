@@ -1,0 +1,98 @@
+{
+  "tool": "mi-probe",
+  "version": "0.0.1",
+  "started_at_unix_ms": 1796882302725,
+  "os": "windows",
+  "arch": "x86_64",
+  "port": 7391,
+  "manual_fields": [
+    "Windows build",
+    "browser + version",
+    "WebNowPlaying extension version",
+    "real Apple Music Web or simulated extension"
+  ],
+  "connection_events": [
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 1894,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 34733,
+      "status": {
+        "state": "disconnected",
+        "reason": null,
+        "clients": 0
+      }
+    }
+  ],
+  "sources_seen": [
+    {
+      "name": "Apple Music",
+      "browser": "Chrome",
+      "target": true,
+      "capabilities": [
+        "set_state",
+        "previous",
+        "next",
+        "seek",
+        "volume",
+        "repeat",
+        "shuffle"
+      ]
+    },
+    {
+      "name": "",
+      "browser": "Chrome",
+      "target": false,
+      "capabilities": []
+    },
+    {
+      "name": "Apple Music",
+      "browser": "Chrome",
+      "target": true,
+      "capabilities": [
+        "set_state",
+        "previous",
+        "next",
+        "seek",
+        "volume"
+      ]
+    }
+  ],
+  "commands": [],
+  "summary": {},
+  "diagnostics": {
+    "local_addr": "127.0.0.1:7391",
+    "connections": [
+      {
+        "id": 1,
+        "origin": "chrome-extension://jfakgfcdgpghbbefmdfjkbdlibjgnbli",
+        "browser": "Chrome",
+        "players": 4,
+        "degraded_reason": null
+      }
+    ],
+    "accepted_total": 1,
+    "rejected_origins": {},
+    "refused_over_capacity": 0,
+    "handshake_failures": 0,
+    "parse_errors": 0,
+    "oversized_messages": 0,
+    "rate_limited": 0,
+    "invalid_covers": 0,
+    "unknown_players": 0,
+    "use_desktop_players": true
+  }
+}

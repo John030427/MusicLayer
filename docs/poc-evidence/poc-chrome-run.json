@@ -1,0 +1,301 @@
+{
+  "tool": "mi-probe",
+  "version": "0.0.1",
+  "started_at_unix_ms": 1796881305328,
+  "os": "windows",
+  "arch": "x86_64",
+  "port": 7391,
+  "manual_fields": [
+    "Windows build",
+    "browser + version",
+    "WebNowPlaying extension version",
+    "real Apple Music Web or simulated extension"
+  ],
+  "connection_events": [
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "disconnected",
+        "reason": null,
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 0,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 2994,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 33003,
+      "status": {
+        "state": "connecting",
+        "reason": "waiting_for_extension",
+        "clients": 0
+      }
+    },
+    {
+      "t_ms": 205420,
+      "status": {
+        "state": "connected",
+        "reason": null,
+        "clients": 1
+      }
+    },
+    {
+      "t_ms": 541995,
+      "status": {
+        "state": "disconnected",
+        "reason": null,
+        "clients": 0
+      }
+    }
+  ],
+  "sources_seen": [
+    {
+      "name": "",
+      "browser": "Chrome",
+      "target": false,
+      "capabilities": []
+    },
+    {
+      "name": "Apple Music",
+      "browser": "Chrome",
+      "target": true,
+      "capabilities": [
+        "set_state",
+        "previous",
+        "next",
+        "seek",
+        "volume",
+        "repeat",
+        "shuffle"
+      ]
+    },
+    {
+      "name": "Apple Music",
+      "browser": "Chrome",
+      "target": true,
+      "capabilities": [
+        "set_state",
+        "previous",
+        "next",
+        "seek",
+        "volume"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "t_ms": 443591,
+      "record": {
+        "request_id": 1,
+        "kind": {
+          "kind": "toggle_play_pause"
+        },
+        "wire": {
+          "wire": "set_state",
+          "state": "paused"
+        },
+        "source": "wnp:2:20970716323421",
+        "generation": 3,
+        "status": {
+          "status": "timeout"
+        },
+        "requested_at": 443591,
+        "accepted_at": 443593,
+        "finished_at": 446607,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 2,
+      "final_ms": 3016
+    },
+    {
+      "t_ms": 470220,
+      "record": {
+        "request_id": 2,
+        "kind": {
+          "kind": "next"
+        },
+        "wire": {
+          "wire": "next"
+        },
+        "source": "wnp:2:20970716323421",
+        "generation": 3,
+        "status": {
+          "status": "failed",
+          "reason": "provider_failed"
+        },
+        "requested_at": 470220,
+        "accepted_at": null,
+        "finished_at": 470221,
+        "late_confirmed_at": null
+      },
+      "ack_ms": null,
+      "final_ms": 1
+    },
+    {
+      "t_ms": 481604,
+      "record": {
+        "request_id": 3,
+        "kind": {
+          "kind": "previous"
+        },
+        "wire": {
+          "wire": "previous"
+        },
+        "source": "wnp:2:20970716323421",
+        "generation": 3,
+        "status": {
+          "status": "failed",
+          "reason": "provider_failed"
+        },
+        "requested_at": 481604,
+        "accepted_at": null,
+        "finished_at": 481607,
+        "late_confirmed_at": null
+      },
+      "ack_ms": null,
+      "final_ms": 3
+    },
+    {
+      "t_ms": 490849,
+      "record": {
+        "request_id": 4,
+        "kind": {
+          "kind": "seek",
+          "position_s": 60
+        },
+        "wire": {
+          "wire": "set_position",
+          "position_s": 60
+        },
+        "source": "wnp:2:20970716323421",
+        "generation": 3,
+        "status": {
+          "status": "timeout"
+        },
+        "requested_at": 490849,
+        "accepted_at": 490850,
+        "finished_at": 493910,
+        "late_confirmed_at": null
+      },
+      "ack_ms": 1,
+      "final_ms": 3061
+    },
+    {
+      "t_ms": 516940,
+      "record": {
+        "request_id": 5,
+        "kind": {
+          "kind": "next"
+        },
+        "wire": {
+          "wire": "next"
+        },
+        "source": "wnp:2:20970716323421",
+        "generation": 3,
+        "status": {
+          "status": "failed",
+          "reason": "provider_failed"
+        },
+        "requested_at": 516940,
+        "accepted_at": null,
+        "finished_at": 516941,
+        "late_confirmed_at": null
+      },
+      "ack_ms": null,
+      "final_ms": 1
+    }
+  ],
+  "summary": {
+    "next": {
+      "sent": 2,
+      "confirmed": 0,
+      "confirmed_noop": 0,
+      "failed": 2,
+      "timeout": 0,
+      "rejected": 0,
+      "late_confirmed": 0,
+      "success_rate": 0.0,
+      "ack_p50_ms": null,
+      "ack_p95_ms": null,
+      "confirm_p50_ms": null,
+      "confirm_p95_ms": null
+    },
+    "previous": {
+      "sent": 1,
+      "confirmed": 0,
+      "confirmed_noop": 0,
+      "failed": 1,
+      "timeout": 0,
+      "rejected": 0,
+      "late_confirmed": 0,
+      "success_rate": 0.0,
+      "ack_p50_ms": null,
+      "ack_p95_ms": null,
+      "confirm_p50_ms": null,
+      "confirm_p95_ms": null
+    },
+    "seek": {
+      "sent": 1,
+      "confirmed": 0,
+      "confirmed_noop": 0,
+      "failed": 0,
+      "timeout": 1,
+      "rejected": 0,
+      "late_confirmed": 0,
+      "success_rate": 0.0,
+      "ack_p50_ms": 1,
+      "ack_p95_ms": 1,
+      "confirm_p50_ms": null,
+      "confirm_p95_ms": null
+    },
+    "toggle_play_pause": {
+      "sent": 1,
+      "confirmed": 0,
+      "confirmed_noop": 0,
+      "failed": 0,
+      "timeout": 1,
+      "rejected": 0,
+      "late_confirmed": 0,
+      "success_rate": 0.0,
+      "ack_p50_ms": 2,
+      "ack_p95_ms": 2,
+      "confirm_p50_ms": null,
+      "confirm_p95_ms": null
+    }
+  },
+  "diagnostics": {
+    "local_addr": "127.0.0.1:7391",
+    "connections": [
+      {
+        "id": 2,
+        "origin": "chrome-extension://jfakgfcdgpghbbefmdfjkbdlibjgnbli",
+        "browser": "Chrome",
+        "players": 2,
+        "degraded_reason": null
+      }
+    ],
+    "accepted_total": 2,
+    "rejected_origins": {},
+    "refused_over_capacity": 0,
+    "handshake_failures": 0,
+    "parse_errors": 0,
+    "oversized_messages": 0,
+    "rate_limited": 0,
+    "invalid_covers": 0,
+    "unknown_players": 0,
+    "use_desktop_players": true
+  }
+}
